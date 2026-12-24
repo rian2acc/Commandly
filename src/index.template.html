@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Befehlsblock – Minecraft-Befehle für Java und Bedrock zusammenklicken, prüfen und kopieren. Offline in einer HTML-Datei.">
   <title>Befehlsblock – Minecraft-Befehlsgenerator</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z' fill='%23ff9f45'/%3E%3Cpath d='M16 2 29 9.5 16 17 3 9.5 16 2Z' fill='%23ffc47a'/%3E%3Cpath d='M16 17v13L3 22.5v-13L16 17Z' fill='%23d97a25'/%3E%3Cpath d='M16 17v13l13-6.5v-13L16 17Z' fill='%23b85e16'/%3E%3Cpath d='M10.5 14.5h3.2v3.2h-3.2zm7.8 0h3.2v3.2h-3.2z' fill='%232a1a0c'/%3E%3Cpath d='M11.5 21.5h9v2.2h-9z' fill='%232a1a0c'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z' fill='%23ff9f45'/%3E%3Cpath d='M16 2 29 9.5 16 17 3 9.5Z' fill='%23ffc47a'/%3E%3Cpath d='M16 17v13L3 22.5v-13Z' fill='%23b85e16'/%3E%3Cpath d='M10.5 14.5h3.2v3.2h-3.2zm7.8 0h3.2v3.2h-3.2z' fill='%232a1a0c'/%3E%3C/svg%3E">
   <style>/*__STYLES__*/</style>
 </head>
 <body data-edition="java">
@@ -34,6 +34,7 @@
       <div class="edition-switch" id="edition-switch" role="group" aria-label="Edition wählen"></div>
 
       <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="ready-button" title="Fertige Ein-Befehl-Erstellungen anzeigen">Fertige Befehle <span class="count-pill" id="ready-count">0</span></button>
         <button type="button" class="btn btn--ghost btn--small" id="gaps-button" title="Lückenliste für Phase 3 anzeigen">
           Lückenliste <span class="count-pill" id="gaps-count">0</span>
         </button>
@@ -112,6 +113,22 @@
     </details>
   </section>
 
+  <section class="ready-section" id="ready-section" aria-labelledby="ready-title">
+    <details class="ready-panel" id="ready-panel">
+      <summary class="ready-panel__summary">
+        <span class="ready-panel__title" id="ready-title">Fertige Ein-Befehl-Erstellungen</span>
+        <span class="ready-panel__meta" id="ready-meta"></span>
+        <span class="ready-panel__chevron" aria-hidden="true">▾</span>
+      </summary>
+      <p class="ready-panel__intro">
+        Lange, fertige Befehle (z. B. von IglooCommands): einfügen, aktivieren, fertig. Nur Java Edition.
+        Für Bedrock gibt es keine vergleichbare Ein-Befehl-Sammlung; dort sind die Erstellungen Funktionspakete
+        (z. B. 9Minecraft Command Creations) mit <code>/function ..._on</code> nach Installation des Packs.
+      </p>
+      <div class="ready-list" id="ready-list"></div>
+    </details>
+  </section>
+
   <footer class="footer" id="footer"></footer>
 
   <script id="cf-data" type="application/json">__DATA_JSON__</script>
@@ -120,6 +137,9 @@
   </script>
   <script>
 /*__GAPS_JS__*/
+  </script>
+  <script>
+/*__READY_JS__*/
   </script>
   <script>
 /*__APP_JS__*/
