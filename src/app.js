@@ -1,1 +1,1 @@
-/* app.js test */
+FULL_APP_JS_CONTENT
