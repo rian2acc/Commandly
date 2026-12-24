@@ -136,7 +136,35 @@
     feature: 'worldgen/feature',
     dialog: 'dialog',
     dimension: 'dimension',
+    item_stack: 'item',
+    item_predicate: 'item',
+    block_state: 'block',
+    block_predicate: 'block',
+    particle: 'particle_type',
   };
+
+  // Vorschlagstypen des Servers, die einer eingebetteten Registry entsprechen.
+  const JAVA_SUGGESTION_REGISTRIES = {
+    available_sounds: 'sound_event',
+    post_effects: 'post_effect',
+  };
+
+  const JAVA_SELECTOR_BASE = [
+    { value: '@s', hint: 'eigener Spieler' },
+    { value: '@p', hint: 'nächster Spieler' },
+    { value: '@a', hint: 'alle Spieler' },
+    { value: '@r', hint: 'zufälliger Spieler' },
+  ];
+
+  const BEDROCK_SELECTOR_OPTIONS = [
+    { value: '@s', hint: 'eigener Spieler' },
+    { value: '@p', hint: 'nächster Spieler' },
+    { value: '@a', hint: 'alle Spieler' },
+    { value: '@r', hint: 'zufälliger Spieler' },
+    { value: '@e', hint: 'alle Entitäten' },
+    { value: '@n', hint: 'nächste Entität' },
+    { value: '@initiator', hint: 'Auslöser' },
+  ];
 
   const state = {
     edition: 'java',
@@ -532,8 +560,41 @@
     if (props.registry && ['resource', 'resource_or_tag', 'resource_selector'].includes(node.type)) {
       if (javaRegistries[props.registry]) return { registry: props.registry, tags: node.type === 'resource_or_tag' };
     }
+    const suggestion = node.suggestion;
+    if (node.type === 'resource_location' && suggestion && typeof suggestion === 'object') {
+      const suggested = JAVA_SUGGESTION_REGISTRIES[suggestion.type];
+      if (suggested && javaRegistries[suggested]) return { registry: suggested, tags: false };
+    }
     const mapped = JAVA_REGISTRY_TYPES[node.type];
-    if (mapped && javaRegistries[mapped]) return { registry: mapped, tags: false };
+    if (mapped && javaRegistries[mapped]) {
+      const tags = node.type === 'item_predicate' || node.type === 'block_predicate' || node.type === 'resource_or_tag';
+      return { registry: mapped, tags };
+    }
+    return null;
+  }
+
+  function javaSelectorValues(node, withWildcard) {
+    const playersOnly = !!(node.props && node.props.players_only);
+    const options = JAVA_SELECTOR_BASE.map((entry) => ({ ...entry }));
+    if (playersOnly) {
+      options.push({ value: '@e[type=player]', hint: 'nur Spieler' });
+    } else {
+      options.push({ value: '@e', hint: 'alle Entitäten' });
+      options.push({ value: '@n', hint: 'nächste Entität' });
+      const entityTypes = Array.isArray(javaRegistries.entity_type) ? javaRegistries.entity_type : [];
+      for (const type of entityTypes) options.push({ value: `@e[type=${type}]`, hint: `nur ${type}` });
+    }
+    if (withWildcard) options.push({ value: '*', hint: 'alle Einträge' });
+    return options;
+  }
+
+  function javaExtraValueOptions(node) {
+    if (node.type === 'entity') {
+      return { registry: 'Selektoren', tags: false, options: javaSelectorValues(node, false) };
+    }
+    if (node.type === 'score_holder') {
+      return { registry: 'Selektoren', tags: false, options: javaSelectorValues(node, true) };
+    }
     return null;
   }
 
@@ -547,6 +608,8 @@
       if (options.length === 0) return null;
       return { registry: reg.registry, tags: tagList.length > 0, options };
     }
+    const extra = javaExtraValueOptions(node);
+    if (extra && extra.options.length) return extra;
     const list = JAVA_PARSER_VALUES[node.type];
     if (Array.isArray(list) && list.length) {
       return { registry: node.type, tags: false, options: list.map((value) => ({ value })) };
@@ -649,6 +712,19 @@
       node = node.children && node.children[0] ? node.children[0] : null;
     }
     return params;
+  }
+
+  function bedrockExtraValueOptions(param) {
+    if (param.type === 'SELECTION') {
+      return { label: 'Selektoren', options: BEDROCK_SELECTOR_OPTIONS.map((entry) => ({ ...entry })) };
+    }
+    if (param.type === 'WILDCARDSELECTION') {
+      return {
+        label: 'Selektoren',
+        options: [{ value: '*', hint: 'alle Einträge' }].concat(BEDROCK_SELECTOR_OPTIONS.map((entry) => ({ ...entry }))),
+      };
+    }
+    return null;
   }
 
   function bedrockPattern(overload) {
@@ -793,7 +869,7 @@
         placeholder: `Wert eingeben oder wählen (${combo.registry})`,
         required,
       });
-      const bits = [`Registry: ${combo.registry} (${fmt(combo.options.length)} Einträge)`, 'eigener Wert erlaubt'];
+      const bits = [`Werteliste: ${combo.registry} (${fmt(combo.options.length)} Einträge)`, 'eigener Wert erlaubt'];
       if (combo.tags) bits.push('Tags mit #');
       metaHtml = `<p class="field__meta" id="meta-${key}">${esc(bits.join(' · '))}</p>`;
     } else {
@@ -1242,6 +1318,30 @@
       </div>`;
     }
 
+    const extra = !param.enum ? bedrockExtraValueOptions(param) : null;
+    if (extra) {
+      comboDefs.set(key, {
+        options: extra.options,
+        mode: 'allow-custom',
+        onChange: (nextValue) => {
+          ovState.v[index] = nextValue;
+          renderPreview();
+        },
+      });
+      const placeholder = param.optional ? 'optional – leer lassen oder wählen' : 'Wert eingeben oder wählen';
+      return `<div class="field" data-field="${key}">
+        <div class="field__label">
+          <label class="field__token" for="${id}">${tokenLabel}</label>
+          ${typeBadge}${optionalBadge}
+        </div>
+        <div class="field__control">
+          ${renderComboControl({ key, id, value: ovState.v[index] ?? '', placeholder, required: !param.optional })}
+        </div>
+        <p class="field__meta">Werteliste: ${fmt(extra.options.length)} Einträge (${esc(extra.label)}) · eigener Wert erlaubt</p>
+        <p class="field__error" data-error-for="${key}" hidden></p>
+      </div>`;
+    }
+
     const placeholder = param.optional ? 'optional – leer lassen' : param.type === 'INT' ? 'Ganzzahl eingeben' : 'Wert eingeben';
     const meta = `Freitext ohne Werteliste${param.type === 'INT' ? ' · Prüfung auf Ganzzahl' : ''}`;
     return `<div class="field" data-field="${key}">
@@ -1569,10 +1669,16 @@
       if (!param) return null;
       const values = param.enum ? bedrockEnums[param.enum] : null;
       const enumValues = Array.isArray(values) ? values : [];
-      const options = enumValues.map((value) => ({ value, hint: '' }));
-      const meta = param.enum
-        ? `Werteliste: ${fmt(enumValues.length)} Werte (Enum ${param.enum})`
-        : `Freitext ohne Werteliste${param.type === 'INT' ? ' · Prüfung auf Ganzzahl' : ''}`;
+      const extra = !param.enum ? bedrockExtraValueOptions(param) : null;
+      const options = enumValues.length
+        ? enumValues.map((value) => ({ value, hint: '' }))
+        : extra
+          ? extra.options.map((entry) => ({ ...entry }))
+          : [];
+      let meta;
+      if (param.enum) meta = `Werteliste: ${fmt(enumValues.length)} Werte (Enum ${param.enum})`;
+      else if (options.length) meta = `Werteliste: ${fmt(options.length)} Einträge (${extra.label}) · eigener Wert erlaubt`;
+      else meta = `Freitext ohne Werteliste${param.type === 'INT' ? ' · Prüfung auf Ganzzahl' : ''}`;
       const apply = (next) => {
         ctx.ovState.v[index] = next;
         renderEditor();
@@ -1584,7 +1690,7 @@
         optional: !!param.optional,
         value: String(ctx.ovState.v[index] ?? ''),
         options,
-        mode: options.length ? 'pick' : 'free',
+        mode: param.enum ? (options.length ? 'pick' : 'free') : options.length ? 'suggest' : 'free',
         meta,
         apply,
       };
