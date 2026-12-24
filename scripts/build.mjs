@@ -19,7 +19,7 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -261,6 +261,9 @@ async function main() {
   const css = await readFile(path.join(SRC_DIR, 'styles.css'), 'utf8');
   const catalogJs = await readFile(path.join(SRC_DIR, 'command-catalog.js'), 'utf8');
   const gapsJs = await readFile(path.join(SRC_DIR, 'gaps.js'), 'utf8');
+  const readyFiles = (await readdir(SRC_DIR)).filter((f) => /^ready-commands-\d+\.js$/.test(f)).sort();
+  if (readyFiles.length === 0) throw new Error('Keine ready-commands-*.js Dateien gefunden.');
+  const readyJs = (await Promise.all(readyFiles.map((f) => readFile(path.join(SRC_DIR, f), 'utf8')))).join('\n');
   const appJs = await readFile(path.join(SRC_DIR, 'app.js'), 'utf8');
 
   const catalog = evaluateWindowScript(catalogJs, 'BB_CATALOG', 'src/command-catalog.js');
@@ -269,7 +272,7 @@ async function main() {
   const gapsDoc = await readFile(OUT_GAPS_DOC, 'utf8');
   const gapStats = validateGaps(gaps, gapsDoc);
 
-  const html = renderHtml({ template, css, catalogJs, gapsJs, appJs, data });
+  const html = renderHtml({ template, css, catalogJs, gapsJs, readyJs, appJs, data });
   verifyHtml({ html, catalogJs, gapsJs, appJs, data });
   auditOffline({
     template,
@@ -277,6 +280,7 @@ async function main() {
     scripts: [
       ['command-catalog.js', catalogJs],
       ['gaps.js', gapsJs],
+      ['ready-commands.js', readyJs],
       ['app.js', appJs],
     ],
   });
@@ -1042,11 +1046,12 @@ const HTML_MARKERS = [
   '/*__STYLES__*/',
   '/*__CATALOG_JS__*/',
   '/*__GAPS_JS__*/',
+  '/*__READY_JS__*/',
   '__DATA_JSON__',
   '/*__APP_JS__*/',
 ];
 
-function renderHtml({ template, css, catalogJs, gapsJs, appJs, data }) {
+function renderHtml({ template, css, catalogJs, gapsJs, readyJs, appJs, data }) {
   for (const marker of HTML_MARKERS) {
     const occurrences = template.split(marker).length - 1;
     if (occurrences !== 1) {
@@ -1063,6 +1068,7 @@ function renderHtml({ template, css, catalogJs, gapsJs, appJs, data }) {
     .replace('/*__STYLES__*/', () => css)
     .replace('/*__CATALOG_JS__*/', () => catalogJs)
     .replace('/*__GAPS_JS__*/', () => gapsJs)
+    .replace('/*__READY_JS__*/', () => readyJs)
     .replace('__DATA_JSON__', () => embeddedJson)
     .replace('/*__APP_JS__*/', () => appJs);
 }
