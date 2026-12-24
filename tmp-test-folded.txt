@@ -1,0 +1,1 @@
+window.BB_READY=window.BB_READY||[];w
