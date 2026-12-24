@@ -51,6 +51,8 @@
     editionSwitch: byId('edition-switch'),
     readyButton: byId('ready-button'),
     readyCount: byId('ready-count'),
+    readyMenu: byId('ready-menu'),
+    readyClose: byId('ready-close'),
     infoButton: byId('info-button'),
     backButton: byId('back-button'),
     infoMenu: byId('info-menu'),
@@ -2227,8 +2229,14 @@
 
     if (els.readyButton) {
       els.readyButton.addEventListener('click', () => {
+        if (els.readyMenu) els.readyMenu.hidden = false;
+        if (els.infoMenu) els.infoMenu.hidden = true;
         if (els.readyPanel) els.readyPanel.open = true;
-        if (els.readySection) els.readySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if (els.readyClose) {
+      els.readyClose.addEventListener('click', () => {
+        if (els.readyMenu) els.readyMenu.hidden = true;
       });
     }
     if (els.readyList) {
@@ -2263,6 +2271,7 @@
     if (els.infoButton) {
       els.infoButton.addEventListener('click', () => {
         if (els.infoMenu) els.infoMenu.hidden = false;
+        if (els.readyMenu) els.readyMenu.hidden = true;
         if (els.gapsPanel) els.gapsPanel.open = true;
       });
     }
@@ -2271,6 +2280,17 @@
         if (els.infoMenu) els.infoMenu.hidden = true;
       });
     }
+    for (const overlay of [els.infoMenu, els.readyMenu]) {
+      if (!overlay) continue;
+      overlay.addEventListener('click', (event) => {
+        if (event.target === overlay) overlay.hidden = true;
+      });
+    }
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (els.infoMenu) els.infoMenu.hidden = true;
+      if (els.readyMenu) els.readyMenu.hidden = true;
+    });
     if (els.backButton) {
       els.backButton.addEventListener('click', () => {
         document.body.classList.remove('view-generator');
