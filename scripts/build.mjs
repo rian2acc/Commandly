@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Befehlsblock – Build-Skript
+ * Commandly – Build-Skript
  *
  * Lädt die gepinnten Datenquellen für Java und Bedrock, wandelt sie in ein
  * gemeinsames, kompaktes Format um, verkleinert sie auf die benötigten Teile
@@ -32,8 +32,8 @@ const OUT_HTML = path.join(ROOT, 'index.html');
 const OUT_DATA = path.join(DATA_DIR, 'command-data.json');
 const OUT_MANIFEST = path.join(DATA_DIR, 'manifest.json');
 const OUT_GAPS_DOC = path.join(ROOT, 'docs', 'gaps.md');
-const DATA_SCHEMA = 'befehlsblock-data/1';
-const MANIFEST_SCHEMA = 'befehlsblock-manifest/1';
+const DATA_SCHEMA = 'commandly-data/1';
+const MANIFEST_SCHEMA = 'commandly-manifest/1';
 
 const URLS = {
   javaManifest: 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json',
@@ -267,9 +267,9 @@ async function main() {
   const readyJs = (await Promise.all(readyFiles.map((f) => readFile(path.join(SRC_DIR, f), 'utf8')))).join('\n');
   const appJs = await readFile(path.join(SRC_DIR, 'app.js'), 'utf8');
 
-  const catalog = evaluateWindowScript(catalogJs, 'BB_CATALOG', 'src/command-catalog.js');
-  const examples = evaluateWindowScript(examplesJs, 'BB_EXAMPLES', 'src/examples.js');
-  const gaps = evaluateWindowScript(gapsJs, 'BB_GAPS', 'src/gaps.js');
+  const catalog = evaluateWindowScript(catalogJs, 'CL_CATALOG', 'src/command-catalog.js');
+  const examples = evaluateWindowScript(examplesJs, 'CL_EXAMPLES', 'src/examples.js');
+  const gaps = evaluateWindowScript(gapsJs, 'CL_GAPS', 'src/gaps.js');
   const catalogStats = validateCatalog(catalog, data);
   validateExamples(examples, data);
   const gapsDoc = await readFile(OUT_GAPS_DOC, 'utf8');
@@ -385,7 +385,7 @@ async function fetchBuffer(url, { live = false } = {}) {
     try {
       const response = await fetch(url, {
         headers: {
-          'user-agent': 'befehlsblock-build/1.0 (offline command generator)',
+          'user-agent': 'commandly-build/1.0 (offline command generator)',
           accept: '*/*',
         },
         signal: AbortSignal.timeout(45_000),
@@ -1102,7 +1102,7 @@ function verifyHtml({ html, catalogJs, examplesJs, gapsJs, appJs, data }) {
   ]) {
     if (!html.includes(code)) throw new Error(`Inline-Skript ${label} fehlt in index.html.`);
   }
-  if (!html.includes('window.BB_CATALOG =') || !html.includes('window.BB_EXAMPLES =') || !html.includes('window.BB_GAPS =')) {
+  if (!html.includes('window.CL_CATALOG =') || !html.includes('window.CL_EXAMPLES =') || !html.includes('window.CL_GAPS =')) {
     throw new Error('Katalog, Beispiele oder Lückenliste wurden nicht eingebettet.');
   }
   if ((html.match(/<script\b/g) ?? []).length < 4 || (html.match(/<\/script>/g) ?? []).length < 4) {
@@ -1302,7 +1302,7 @@ function parseArgs(argv) {
 }
 
 function printHelp() {
-  console.log(`Befehlsblock Build-Skript
+  console.log(`Commandly Build-Skript
 
 Aufruf:
   node scripts/build.mjs [Optionen]
@@ -1323,7 +1323,7 @@ Ergebnis:
 function printSummary({ java, bedrock, manifest }) {
   const nf = new Intl.NumberFormat('de-DE');
   const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
-  console.log('Befehlsblock – Build abgeschlossen');
+  console.log('Commandly – Build abgeschlossen');
   console.log(
     `  Java ${java.version}: ${nf.format(java.stats.commands)} Befehle, ${nf.format(java.stats.nodes)} Knoten, ` +
       `${java.stats.parserTypes} Parser, ${nf.format(java.stats.blocks)} Blöcke, ` +

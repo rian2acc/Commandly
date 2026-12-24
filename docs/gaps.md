@@ -1,6 +1,6 @@
-# Befehlsblock – Lückenliste
+# Commandly – Lückenliste
 
-Stand: Phase 3. Die Einträge sind mit `window.BB_GAPS` in `src/gaps.js` abgeglichen. 8 von 10 Lücken sind geschlossen; 2 bleiben bewusst offen (fehlende Bedrock-Listen, Welt-/Datapack-Werte). In Phase 2 und 3 bleibt kein Befehl blockiert: Felder ohne Werteliste oder Editor sind Freitextfelder.
+Stand: Phase 3. Die Einträge sind mit `window.CL_GAPS` in `src/gaps.js` abgeglichen. 8 von 10 Lücken sind geschlossen; 2 bleiben bewusst offen (fehlende Bedrock-Listen, Welt-/Datapack-Werte). In Phase 2 und 3 bleibt kein Befehl blockiert: Felder ohne Werteliste oder Editor sind Freitextfelder.
 
 | ID | Bereich | Edition | Titel | Status |
 | --- | --- | --- | --- | --- |

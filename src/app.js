@@ -2,9 +2,9 @@
   'use strict';
 
   const dataElement = document.getElementById('cf-data');
-  const catalog = window.BB_CATALOG || {};
-  const gaps = Array.isArray(window.BB_GAPS) ? window.BB_GAPS : [];
-  const readyCommands = Array.isArray(window.BB_READY) ? window.BB_READY : [];
+  const catalog = window.CL_CATALOG || {};
+  const gaps = Array.isArray(window.CL_GAPS) ? window.CL_GAPS : [];
+  const readyCommands = Array.isArray(window.CL_READY) ? window.CL_READY : [];
   if (!dataElement) return;
 
   let data;
@@ -66,8 +66,11 @@
     importExpert: byId('import-expert'),
     importCancel: byId('import-cancel'),
     backButton: byId('back-button'),
+    previewCard: byId('preview-card'),
     previewToggle: byId('preview-toggle'),
-    previewReopen: byId('preview-reopen'),
+    previewCompactCode: byId('preview-compact-code'),
+    copyCompact: byId('copy-compact'),
+    quickTabs: byId('quick-tabs'),
     infoMenu: byId('info-menu'),
     infoClose: byId('info-close'),
     gapsCount: byId('gaps-count'),
@@ -445,11 +448,409 @@
     z: 'Z-Koordinate.',
     zentityoffset: 'Versatz der Kamera zur Entität in Z-Richtung.',
     ztargetcenteroffset: 'Versatz des Kamerazentrums in Z-Richtung.',
+    '<tool>|mainhand|offhand': 'Hand, die das Werkzeug hält: Haupthand oder Nebenhand.',
+    'all-dimensions': 'Wendet die Änderung auf alle Dimensionen an.',
+    anchored: 'Legt fest, von wo die Ausführung gemessen wird: Füße oder Augen.',
+    animationmode: 'Legt fest, wie die Animation abgespielt wird.',
+    attach_to_entity: 'Legt fest, ob die Kamera an die Entität gebunden ist.',
+    change: 'Legt fest, was geändert wird.',
+    circle: 'Legt fest, ob der Bereich kreisförmig ist.',
+    clear: 'Leert die Einstellung.',
+    cleartype: 'Legt fest, was geleert wird.',
+    clockname: 'Name der Weltuhr, zum Beispiel day.',
+    clockquery: 'Fragt den Wert der Weltuhr ab, statt ihn zu ändern.',
+    'control scheme': 'Name des Steuerungsschemas.',
+    default: 'Setzt die Einstellung auf den Standardwert zurück.',
+    detach_from_entity: 'Legt fest, ob die Kamera von der Entität gelöst wird.',
+    displayslot: 'Platz, an dem etwas angezeigt wird, zum Beispiel list oder sidebar.',
+    ease: 'Legt die Übergangsart fest.',
+    easetype: 'Art des Übergangs, zum Beispiel linear.',
+    entity_offset: 'Versatz zwischen Kamera und Entität.',
+    facing: 'Blickrichtung für die Ausführung.',
+    fade: 'Überblendung für die Kamerafahrt.',
+    featurerule: 'Name einer Feature-Regel.',
+    fov_clear: 'Setzt das Blickfeld auf den Standard zurück.',
+    fov_set: 'Setzt das Blickfeld der Kamera.',
+    foveasetype: 'Art des Blickfeld-Übergangs.',
+    give: 'Legt fest, ob das Item gegeben wird.',
+    howtofill: 'Legt fest, wie der Bereich gefüllt wird.',
+    ignorestartheight: 'Ignoriert die Starthöhe bei der Spielerverteilung.',
+    matches: 'Anzahl der Treffer.',
+    max_depth: 'Maximale Tiefe der Jigsaw-Verbindungen.',
+    minvolume: 'Mindestlautstärke, damit der Sound noch hörbar ist.',
+    olditemhandling: 'Was mit dem bisherigen Item passiert.',
+    open: 'Öffnet das Dialogfenster.',
+    play_spline: 'Name der Spline, die abgespielt wird.',
+    removetarget: 'Entfernt das Ziel, statt es zu setzen.',
+    repeatcount: 'Anzahl der Wiederholungen.',
+    replaceblockstates: 'Ersetzt vorhandene Blockzustände.',
+    replacetilename: 'Ersetzt den bisherigen Block.',
+    reset: 'Setzt die Einstellung zurück.',
+    riderules: 'Regeln für das Reiten, zum Beispiel ob Teleport erlaubt ist.',
+    rot: 'Blickrichtung als zwei Werte: Gieren und Neigen.',
+    'scan mode': 'Legt fest, wie der Bereich durchsucht wird.',
+    'secondary subcommand': 'Weiterer Unterbefehl.',
+    set: 'Setzt die Einstellung.',
+    sortorder: 'Sortierung der Liste: aufsteigend oder absteigend.',
+    stoponfailure: 'Bricht beim ersten Fehlschlag ab.',
+    tag: 'Tag, der gesetzt oder geprüft wird.',
+    "tag list (optional flags 'withouttags' and 'rotationsteps')":
+      'Liste von Tags mit optionalen Angaben wie withoutTags oder rotationSteps.',
+    take: 'Entnimmt den Wert.',
+    'target mode': 'Legt fest, wie das Ziel behandelt wird.',
+    targetcenteroffset: 'Versatz des Kamerazentrums zum Ziel.',
+    targetentity: 'Entität, die als Ziel dient.',
+    teleportrules: 'Regeln für das Teleportieren beim Reiten.',
+    times: 'Anzahl der Wiederholungen.',
+    usenewchunksonly: 'Verwendet nur neu erzeugte Chunks.',
+    view_offset: 'Versatz der Kameraansicht.',
   };
 
+  // Verständliche deutsche Feldnamen. Schlüssel sind die Token-Namen in Kleinbuchstaben.
+  const PARAM_LABELS = {
+    '<tool>|mainhand|offhand': 'Hand',
+    action: 'Aktion',
+    advancement: 'Fortschritt',
+    'all-dimensions': 'Alle Dimensionen',
+    allowcommands: 'Befehle erlauben',
+    allowed: 'Erlaubt',
+    amount: 'Menge',
+    amplifier: 'Stufe',
+    anchor: 'Bezugspunkt',
+    anchored: 'Ankerpunkt',
+    animation: 'Animation',
+    animationmode: 'Animationsmodus',
+    animationseconds: 'Animationsdauer',
+    arguments: 'Argumente',
+    attach_to_entity: 'An Entität hängen',
+    attribute: 'Attribut',
+    axes: 'Achsen',
+    begin: 'Anfang',
+    biome: 'Biom',
+    blend_out_time: 'Übergangszeit',
+    block: 'Block',
+    blockstates: 'Blockzustände',
+    blue: 'Blauanteil',
+    category: 'Kategorie',
+    cause: 'Ursache',
+    center: 'Mittelpunkt',
+    chainedcommand: 'Folgebefehl',
+    change: 'Änderung',
+    checkforblocks: 'Ziel prüfen',
+    circle: 'Kreis',
+    clear: 'Leeren',
+    cleartype: 'Leerungsart',
+    clock: 'Weltuhr',
+    clockname: 'Name der Weltuhr',
+    clockquery: 'Weltuhr abfragen',
+    clonemode: 'Kopiermodus',
+    color: 'Farbe',
+    command: 'Befehl',
+    components: 'Komponenten',
+    computepos: 'Rechenposition',
+    computetarget: 'Rechenziel',
+    condition: 'Bedingung',
+    contents: 'Anzeigetext',
+    'control scheme': 'Steuerungsschema',
+    controller: 'Steuerung',
+    count: 'Anzahl',
+    criteria: 'Kriterium',
+    criterion: 'Kriterium',
+    damageperblock: 'Schaden pro Block',
+    damager: 'Verursacher',
+    damagetype: 'Schadensart',
+    data: 'Datenwert',
+    default: 'Standard',
+    delaymode: 'Verzögerungsmodus',
+    delta: 'Streubereich',
+    depth: 'Tiefe',
+    description: 'Beschreibung',
+    destination: 'Ziel',
+    detach_from_entity: 'Von Entität lösen',
+    dialog: 'Dialog',
+    difficulty: 'Schwierigkeit',
+    dimension: 'Dimension',
+    displayname: 'Anzeigename',
+    displayslot: 'Anzeigeplatz',
+    distance: 'Entfernung',
+    duration: 'Dauer',
+    ease: 'Übergang',
+    easetime: 'Übergangsdauer',
+    easetype: 'Übergangsart',
+    effect: 'Effekt',
+    enchantment: 'Verzauberung',
+    enchantmentid: 'Verzauberungsnummer',
+    enchantmentname: 'Verzauberung',
+    end: 'Ende',
+    entities: 'Entitäten',
+    entity: 'Entität',
+    entity_offset: 'Entitätsversatz',
+    entitytype: 'Entitätstyp',
+    event: 'Ereignis',
+    eventname: 'Ereignisname',
+    'exclude-vanilla': 'Vanilla ausblenden',
+    existing: 'Vorhandenes Paket',
+    facing: 'Blickrichtung',
+    facinganchor: 'Blickpunkt',
+    facingentity: 'Blickziel (Entität)',
+    facinglocation: 'Blickziel (Position)',
+    fade: 'Überblendung',
+    fadein: 'Einblenden',
+    fadeinseconds: 'Einblendzeit',
+    fadeout: 'Ausblenden',
+    fadeoutseconds: 'Ausblendzeit',
+    fadeseconds: 'Überblendzeit',
+    feature: 'Feature',
+    featurerule: 'Feature-Regel',
+    filter: 'Filter',
+    fogid: 'Nebel-ID',
+    forceprovidedpositionondimensionchange: 'Position beim Dimensionswechsel erzwingen',
+    fov_clear: 'Blickfeld zurücksetzen',
+    fov_set: 'Blickfeld setzen',
+    fov_value: 'Blickfeld',
+    foveasetime: 'Blickfeld-Übergangsdauer',
+    foveasetype: 'Blickfeld-Übergangsart',
+    from: 'Von',
+    function: 'Funktion',
+    gamemode: 'Spielmodus',
+    give: 'Geben',
+    green: 'Grünanteil',
+    height: 'Höhe',
+    heightmap: 'Höhenkarte',
+    hideparticles: 'Partikel ausblenden',
+    holdseconds: 'Haltedauer',
+    host: 'Host',
+    hostname: 'Hostname',
+    howtofill: 'Füllart',
+    hud_element: 'HUD-Element',
+    id: 'ID',
+    ignorestartheight: 'Starthöhe ignorieren',
+    includeblocks: 'Blöcke einschließen',
+    includeentities: 'Entitäten einschließen',
+    includesequenceid: 'Sequenz-ID einbeziehen',
+    includeworldseed: 'Weltseed einbeziehen',
+    index: 'Position',
+    integrity: 'Vollständigkeit',
+    intensity: 'Stärke',
+    item: 'Item',
+    item_predicate: 'Item-Prüfung',
+    itemname: 'Item',
+    jigsawtarget: 'Jigsaw-Ziel',
+    keepjigsaws: 'Jigsaws behalten',
+    level: 'Stufe',
+    liquidsettings: 'Wasserverhalten',
+    location: 'Position',
+    lock: 'Tagessperre',
+    lookatentity: 'Blickziel (Entität)',
+    lookatposition: 'Blickziel (Position)',
+    loot_table: 'Loot-Tabelle',
+    maskmode: 'Maskenmodus',
+    matches: 'Treffer',
+    max: 'Maximum',
+    'max distance': 'Max. Entfernung',
+    max_depth: 'Max. Tiefe',
+    maxcount: 'Max. Anzahl',
+    maxdepth: 'Max. Tiefe',
+    maxheight: 'Max. Höhe',
+    maxplayers: 'Max. Spieler',
+    maxrange: 'Max. Abstand',
+    members: 'Mitglieder',
+    message: 'Nachricht',
+    messageid: 'Nachrichten-ID',
+    min: 'Minimum',
+    minimumvolume: 'Mindestlautstärke',
+    minutes: 'Minuten',
+    minvolume: 'Mindestlautstärke',
+    mirror: 'Spiegelung',
+    mode: 'Modus',
+    modifier: 'Modifikator',
+    name: 'Name',
+    nametag: 'Anzeigename',
+    nbt: 'NBT-Daten',
+    next_state: 'Nächster Zustand',
+    npc: 'NPC',
+    numberoftimes: 'Anzahl der Durchläufe',
+    objective: 'Scoreboard-Ziel',
+    offerid: 'Angebots-ID',
+    oldblockhandling: 'Blockbehandlung',
+    olditemhandling: 'Itembhandlung',
+    onlyrequiredtests: 'Nur Pflicht-Tests',
+    open: 'Öffnen',
+    operation: 'Rechenoperation',
+    option: 'Option',
+    origin: 'Ausgangspunkt',
+    page: 'Seite',
+    path: 'Pfad',
+    permission: 'Berechtigung',
+    pfidormsa: 'Spieler-ID',
+    pitch: 'Tonhöhe',
+    play_spline: 'Spline abspielen',
+    player: 'Spieler',
+    playername: 'Spielername',
+    players: 'Spieler',
+    poi: 'POI-Typ',
+    poi_type: 'POI-Typ',
+    pool: 'Vorlagenpool',
+    port: 'Port',
+    pos: 'Position',
+    position: 'Position',
+    posteffect: 'Nachbearbeitung',
+    predicate: 'Prädikat',
+    prefix: 'Präfix',
+    preload: 'Vorladen',
+    preset: 'Voreinstellung',
+    'preset id': 'Voreinstellungs-ID',
+    provider: 'Anbieter',
+    query: 'Abfragen',
+    radius: 'Radius',
+    range: 'Bereich',
+    rate: 'Rate',
+    'raw json message': 'JSON-Nachricht',
+    'raw json titletext': 'JSON-Titeltext',
+    reason: 'Grund',
+    recipe: 'Rezept',
+    red: 'Rotanteil',
+    redirecttype: 'Angebotsart',
+    removetarget: 'Ziel entfernen',
+    repeatcount: 'Wiederholungen',
+    repeatmode: 'Wiederholungsmodus',
+    replaceblockstates: 'Blockzustände ersetzen',
+    replacetilename: 'Block ersetzen',
+    reset: 'Zurücksetzen',
+    respectteams: 'Teams beachten',
+    ride: 'Reittier',
+    riders: 'Reiter',
+    riderules: 'Reitregeln',
+    rides: 'Reittiere',
+    rot: 'Blickrichtung',
+    rotation: 'Drehung',
+    rotationsteps: 'Drehschritte',
+    rule: 'Spielregel',
+    savemode: 'Speicherart',
+    scale: 'Faktor',
+    'scan mode': 'Scanmodus',
+    scenename: 'Szenenname',
+    score: 'Punktzahl',
+    'secondary subcommand': 'Unterbefehl',
+    seconds: 'Sekunden',
+    seed: 'Zufallssamen',
+    selector: 'Zielauswahl',
+    sequence: 'Zufallssequenz',
+    server: 'Server',
+    serveruri: 'Server-Adresse',
+    set: 'Setzen',
+    setting: 'Einstellung',
+    shaketype: 'Wackelart',
+    slot: 'Inventarplatz',
+    slotid: 'Platznummer',
+    slots: 'Inventarplätze',
+    slottype: 'Platzart',
+    sortorder: 'Sortierung',
+    sound: 'Sound',
+    source: 'Quelle',
+    sourcedimension: 'Quelldimension',
+    sourceobjective: 'Quell-Ziel',
+    sourcepath: 'Quellpfad',
+    sourceslots: 'Quellplätze',
+    spawnevent: 'Spawn-Ereignis',
+    spawnpoint: 'Spawnpunkt',
+    spawnpos: 'Spawnposition',
+    speed: 'Geschwindigkeit',
+    spreaddistance: 'Mindestabstand',
+    stacktype: 'Stapelart',
+    start: 'Start',
+    state: 'Zustand',
+    stay: 'Standzeit',
+    stop_expression: 'Stopp-Bedingung',
+    stoponfailure: 'Bei Fehler stoppen',
+    structure: 'Struktur',
+    style: 'Stil',
+    subcommand: 'Unterbefehl',
+    suffix: 'Suffix',
+    tag: 'Tag',
+    "tag list (optional flags 'withouttags' and 'rotationsteps')": 'Tag-Liste',
+    tags: 'Tags',
+    take: 'Entnehmen',
+    target: 'Ziel',
+    'target mode': 'Zielmodus',
+    targetblockposition: 'Blockposition',
+    targetcenteroffset: 'Zielversatz',
+    targetdimension: 'Zieldimension',
+    targetentity: 'Zielentität',
+    targetname: 'Zielname',
+    targetobjective: 'Ziel-Scoreboard',
+    targetpath: 'Zielpfad',
+    targetpos: 'Zielposition',
+    targets: 'Ziel',
+    team: 'Team',
+    teleportrules: 'Teleportregeln',
+    template: 'Vorlage',
+    testname: 'Testname',
+    tests: 'Tests',
+    testsperrow: 'Tests pro Reihe',
+    tilename: 'Block',
+    time: 'Zeit',
+    timeline: 'Zeitachse',
+    timemarker: 'Zeitmarke',
+    timemarkername: 'Name der Zeitmarke',
+    timemarkeroccurrence: 'Zeitmarken-Auswahl',
+    times: 'Anzahl',
+    title: 'Titelart',
+    titlelocation: 'Titelart',
+    titletext: 'Titeltext',
+    to: 'Nach',
+    tool: 'Werkzeug',
+    trackname: 'Musiktitel',
+    type: 'Typ',
+    untilfailed: 'Bis zum Fehlschlag',
+    usenewchunksonly: 'Nur neue Chunks',
+    userprovidedid: 'Eigene ID',
+    value: 'Wert',
+    var: 'Variable',
+    vehicle: 'Fahrzeug',
+    verbose: 'Ausführlich',
+    victim: 'Opfer',
+    view_offset: 'Ansichtsversatz',
+    viewers: 'Zuschauer',
+    visible: 'Sichtbar',
+    volume: 'Lautstärke',
+    waterlogged: 'Mit Wasser füllen',
+    waypoint: 'Wegpunkt',
+    width: 'Breite',
+    x: 'X',
+    'x angle': 'Winkel X',
+    xentityoffset: 'X-Versatz Entität',
+    xrot: 'Neigung X',
+    xtargetcenteroffset: 'X-Versatz Zielmitte',
+    xviewoffset: 'X-Versatz Ansicht',
+    'y angle': 'Winkel Y',
+    yaw: 'Blickrichtung',
+    yentityoffset: 'Y-Versatz Entität',
+    yrot: 'Neigung Y',
+    ytargetcenteroffset: 'Y-Versatz Zielmitte',
+    yviewoffset: 'Y-Versatz Ansicht',
+    z: 'Z',
+    zentityoffset: 'Z-Versatz Entität',
+    ztargetcenteroffset: 'Z-Versatz Zielmitte',
+  };
+
+  function paramKey(token) {
+    return String(token || '').trim().toLowerCase();
+  }
+
   function paramHelp(token) {
-    const key = String(token || '').trim().toLowerCase();
+    const key = paramKey(token);
     return Object.prototype.hasOwnProperty.call(PARAM_HELP, key) ? PARAM_HELP[key] : '';
+  }
+
+  function paramLabel(token) {
+    const key = paramKey(token);
+    if (Object.prototype.hasOwnProperty.call(PARAM_LABELS, key)) return PARAM_LABELS[key];
+    const fallback = String(token || '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .trim();
+    return fallback ? fallback.charAt(0).toUpperCase() + fallback.slice(1) : 'Wert';
   }
 
   const JAVA_ARG_SPAN = { block_pos: 3, vec3: 3, vec2: 2, column_pos: 2, rotation: 2 };
@@ -458,9 +859,25 @@
   const BEDROCK_ARG_SPAN = { POSITION_FLOAT: 3, POSITION: 3 };
   const BEDROCK_GREEDY_TYPES = new Set(['EXECUTECHAINEDOPTION_0', 'MESSAGE_ROOT', 'RAWTEXT']);
 
+  // Schnelllisten oben in der Liste. Die Schrift ist mindestens 12px (0.75rem).
+  const QUICK_TABS = [
+    { id: 'all', label: 'Alle' },
+    { id: 'favorites', label: 'Favoriten' },
+    { id: 'recent', label: 'Zuletzt' },
+    { id: 'popular', label: 'Beliebt' },
+  ];
+  // Kuratierte Liste häufiger Befehle je Edition; lokale Nutzung zählt mit.
+  const POPULAR_COMMANDS = {
+    java: ['give', 'execute', 'teleport', 'gamemode', 'time', 'weather', 'effect', 'summon', 'setblock', 'fill', 'clear', 'gamerule', 'tp', 'say', 'tellraw'],
+    bedrock: ['give', 'execute', 'teleport', 'gamemode', 'time', 'weather', 'effect', 'summon', 'setblock', 'fill', 'clear', 'gamerule', 'say', 'tellraw'],
+  };
+  // Auf-/Zu-Stand der einklappbaren Abschnitte bleibt beim Neuzeichnen erhalten.
+  const foldOpen = { example: false, steps: false, extra: false };
+
   const state = {
     edition: 'java',
     category: 'all',
+    quick: 'all',
     search: '',
     selected: { java: null, bedrock: null },
     java: { steps: [], expert: '' },
@@ -522,7 +939,16 @@
       .join('');
   }
 
+  function renderQuickTabs() {
+    if (!els.quickTabs) return;
+    els.quickTabs.innerHTML = QUICK_TABS.map(
+      (tab) => `<button type="button" class="quick-tab" data-quick="${tab.id}" aria-pressed="${state.quick === tab.id}">${esc(tab.label)}</button>`,
+    ).join('');
+  }
+
   function renderCategories() {
+    if (!els.categoryList) return;
+    els.categoryList.hidden = state.quick !== 'all';
     const cmds = commandsFor(state.edition);
     const q = norm(state.search.trim());
     const searched = q ? cmds.filter((cmd) => searchHaystack(state.edition, cmd).includes(q)) : cmds;
@@ -554,27 +980,82 @@
     });
   }
 
+  function commandItemHtml(cmd) {
+    const entry = catalogEntry(state.edition, cmd.name);
+    const aliases = cmd.aliases && cmd.aliases.length ? cmd.aliases.map((alias) => '/' + esc(alias)).join(' ') : '';
+    return `<button type="button" class="cmd-item" data-command="${esc(cmd.name)}" aria-current="${cmd.name === state.selected[state.edition]}">
+      <span class="cmd-item__top">
+        <span class="cmd-item__name">/${esc(cmd.name)}</span>
+        ${aliases ? `<span class="cmd-item__alias">${aliases}</span>` : ''}
+      </span>
+      <span class="cmd-item__desc">${esc(entry ? entry.d : '')}</span>
+    </button>`;
+  }
+
+  function savedItemHtml(text, note) {
+    const value = String(text || '');
+    return `<button type="button" class="cmd-item cmd-item--saved" data-saved-command="${esc(value)}" title="${esc(value)}">
+      <span class="cmd-item__top"><span class="cmd-item__name">${esc(value)}</span></span>
+      <span class="cmd-item__desc">${esc(note)}</span>
+    </button>`;
+  }
+
+  function renderQuickList() {
+    const editionId = state.edition;
+    const ed = editionData(editionId);
+    const q = norm(state.search.trim());
+    const cmdMap = new Map(commandsFor(editionId).map((cmd) => [cmd.name, cmd]));
+    let html = '';
+    let count = 0;
+    let emptyText = '';
+    let summary = '';
+    if (state.quick === 'favorites') {
+      const entries = readStorageList(`bb:favorites:${editionId}`).filter((text) => !q || norm(text).includes(q));
+      count = entries.length;
+      summary = `${fmt(count)} Favoriten`;
+      emptyText = q
+        ? 'Kein Favorit passt zur Suche.'
+        : 'Noch keine Favoriten. Öffnen Sie einen Befehl und speichern Sie ihn in den Zusatzinfos als Favorit.';
+      html = entries.map((text) => savedItemHtml(text, 'Favorit · ins Formular übernehmen')).join('');
+    } else if (state.quick === 'recent') {
+      const recentNames = readStorageList(`bb:recent:${editionId}`).filter((name) => cmdMap.has(name));
+      const shownNames = recentNames.filter((name) => !q || searchHaystack(editionId, cmdMap.get(name)).includes(q));
+      const history = readStorageList(`bb:history:${editionId}`).filter((text) => !q || norm(text).includes(q));
+      count = shownNames.length + history.length;
+      summary = `${fmt(count)} zuletzt verwendet`;
+      emptyText = q
+        ? 'Kein Eintrag passt zur Suche.'
+        : 'Noch nichts zuletzt verwendet. Geöffnete und kopierte Befehle erscheinen hier.';
+      html =
+        shownNames.map((name) => commandItemHtml(cmdMap.get(name))).join('') +
+        history.map((text) => savedItemHtml(text, 'Zuletzt kopiert · ins Formular übernehmen')).join('');
+    } else if (state.quick === 'popular') {
+      const names = popularCommandNames().filter((name) => !q || searchHaystack(editionId, cmdMap.get(name)).includes(q));
+      count = names.length;
+      summary = `${fmt(count)} beliebte Befehle`;
+      emptyText = q ? 'Kein Befehl passt zur Suche.' : 'Keine beliebten Befehle gefunden.';
+      html = names.map((name) => commandItemHtml(cmdMap.get(name))).join('');
+    }
+    if (html) {
+      els.commandList.innerHTML = html;
+    } else {
+      els.commandList.innerHTML = `<div class="command-empty"><p>${esc(emptyText)}</p>${q ? '<button type="button" class="btn btn--small btn--ghost" data-action="clear-filters">Suche zurücksetzen</button>' : ''}</div>`;
+    }
+    els.commandCount.textContent = `${summary} · ${EDITION_LABEL[editionId]} ${ed.version}`;
+  }
+
   function renderCommandList() {
+    if (state.quick !== 'all') {
+      renderQuickList();
+      return;
+    }
     const allCount = commandsFor(state.edition).length;
     const list = filteredCommands();
-    const selectedName = state.selected[state.edition];
 
     if (list.length === 0) {
       els.commandList.innerHTML = `<div class="command-empty"><p>Kein Befehl passt zu Suche und Kategorie.</p><button type="button" class="btn btn--small btn--ghost" data-action="clear-filters">Filter zurücksetzen</button></div>`;
     } else {
-      els.commandList.innerHTML = list
-        .map((cmd) => {
-          const entry = catalogEntry(state.edition, cmd.name);
-          const aliases = cmd.aliases && cmd.aliases.length ? cmd.aliases.map((alias) => '/' + esc(alias)).join(' ') : '';
-          return `<button type="button" class="cmd-item" data-command="${esc(cmd.name)}" aria-current="${cmd.name === selectedName}">
-            <span class="cmd-item__top">
-              <span class="cmd-item__name">/${esc(cmd.name)}</span>
-              ${aliases ? `<span class="cmd-item__alias">${aliases}</span>` : ''}
-            </span>
-            <span class="cmd-item__desc">${esc(entry ? entry.d : '')}</span>
-          </button>`;
-        })
-        .join('');
+      els.commandList.innerHTML = list.map((cmd) => commandItemHtml(cmd)).join('');
     }
 
     const filtered = state.search.trim() !== '' || state.category !== 'all';
@@ -585,14 +1066,12 @@
   }
 
   function syncCommandListSelection() {
-    els.commandList.querySelectorAll('.cmd-item').forEach((btn) => {
+    els.commandList.querySelectorAll('.cmd-item[data-command]').forEach((btn) => {
       btn.setAttribute('aria-current', String(btn.dataset.command === state.selected[state.edition]));
     });
   }
 
-  function renderCommandHead() {
-    const editionId = state.edition;
-    const name = state.selected[editionId];
+  function commandMetaTags(editionId, name) {
     const entry = catalogEntry(editionId, name);
     const ed = editionData(editionId);
     const cmd = editionId === 'java' ? javaCommands.get(name) : bedrockCommands.get(name);
@@ -620,11 +1099,16 @@
         tags.push(`<span class="meta-tag">${cmd.requiresCheats ? 'Cheats erforderlich' : 'Ohne Cheats'}</span>`);
       }
     }
+    return tags;
+  }
 
+  function renderCommandHead() {
+    const editionId = state.edition;
+    const name = state.selected[editionId];
+    const entry = catalogEntry(editionId, name);
     els.commandHead.innerHTML = `
       <div class="command-head__title"><h1 class="command-head__name">/${esc(name)}</h1></div>
-      <p class="command-head__desc">${esc(entry ? entry.d : '')}</p>
-      <div class="command-head__meta">${tags.join('')}</div>`;
+      <p class="command-head__desc">${esc(entry ? entry.d : '')}</p>`;
   }
 
   function renderGaps() {
@@ -721,7 +1205,7 @@
     const sourceCount = (java.sources ? java.sources.length : 0) + (bedrock.sources ? bedrock.sources.length : 0);
     const open = gaps.filter((gap) => gap.status === 'offen').length;
     els.footer.innerHTML = `
-      <p><strong>Befehlsblock</strong> · Daten: Java ${esc(java.version)} (misode/mcmeta) und Bedrock ${esc(bedrock.version)} (Mojang/bedrock-samples) · Build vom ${esc(formatDate(data.generatedAt))} · ${fmt(sourceCount)} Quellen</p>
+      <p><strong>Commandly</strong> · Daten: Java ${esc(java.version)} (misode/mcmeta) und Bedrock ${esc(bedrock.version)} (Mojang/bedrock-samples) · Build vom ${esc(formatDate(data.generatedAt))} · ${fmt(sourceCount)} Quellen</p>
       <p>Offline-Datei ohne Netzwerkzugriffe · ${fmt(java.stats.commands)} Java-Befehle · ${fmt(bedrock.stats.commands)} Bedrock-Befehle · ${fmt(open)} offene Punkte in der Liste</p>`;
   }
 
@@ -955,27 +1439,16 @@
     const props = node.props || {};
     const bits = [];
     const num = NUMERIC[node.type];
-    if (num) bits.push(num.integer ? 'Prüfung: Ganzzahl' : 'Prüfung: Zahl');
-    if (props.min !== undefined || props.max !== undefined) {
-      const parts = [];
-      if (props.min !== undefined) parts.push(`min. ${props.min}`);
-      if (props.max !== undefined) parts.push(`max. ${props.max}`);
-      bits.push(`Bereich: ${parts.join(', ')}`);
+    if (num) {
+      const kind = num.integer ? 'Ganze Zahl' : 'Zahl';
+      if (props.min !== undefined && props.max !== undefined) bits.push(`${kind} von ${props.min} bis ${props.max}`);
+      else if (props.min !== undefined) bits.push(`${kind}, mindestens ${props.min}`);
+      else if (props.max !== undefined) bits.push(`${kind}, höchstens ${props.max}`);
+      else bits.push(kind);
     }
     if (props.players_only === true) bits.push('nur Spieler');
     if (props.single_result === true) bits.push('nur ein Ziel');
     if (props.multiple === true) bits.push('mehrere Ziele erlaubt');
-    const suggestion = node.suggestion;
-    if (suggestion && typeof suggestion === 'object') {
-      if (suggestion.type === 'literal' && Array.isArray(suggestion.values)) {
-        bits.push(`Vorschläge: ${suggestion.values.join(', ')}`);
-      } else if (suggestion.type) {
-        bits.push(`Vorschlagstyp: ${suggestion.type}`);
-      }
-    } else if (typeof suggestion === 'string') {
-      bits.push(`Vorschlagstyp: ${suggestion}`);
-    }
-    if (!num) bits.push('Freitext');
     return bits;
   }
 
@@ -994,7 +1467,7 @@
 
   function validateJavaArgument(node, rawValue) {
     const value = String(rawValue ?? '').trim();
-    const label = `„${node.token}“`;
+    const label = `„${paramLabel(node.token)}“`;
     if (!value) return { status: 'missing', message: `${label} fehlt.` };
     const spec = NUMERIC[node.type];
     if (!spec) return { status: 'ok' };
@@ -1055,16 +1528,24 @@
 
   function bedrockPattern(overload) {
     const params = bedrockParams(overload);
-    if (params.length === 0) return 'keine Parameter';
+    if (params.length === 0) return 'keine Werte';
     return params
       .map((param) => {
         const values = param.enum ? bedrockEnums[param.enum] : null;
-        let part;
-        if (Array.isArray(values) && values.length === 1) part = `${param.token}=${values[0]}`;
-        else part = `${param.token}:${param.type}`;
+        const label = paramLabel(param.token);
+        let part = label;
+        if (Array.isArray(values) && values.length > 0) {
+          if (values.length === 1) part = `${label}: ${values[0]}`;
+          else {
+            const shown = values.slice(0, 3);
+            part = `${label}: ${shown.join(', ')}${values.length > shown.length ? ', …' : ''}`;
+          }
+        } else if (param.type === 'INT') {
+          part = `${label} (Zahl)`;
+        }
         return param.optional ? `[${part}]` : part;
       })
-      .join(' ');
+      .join(' · ');
   }
 
   function bedrockGetOverloadState(cmdName, overloadId) {
@@ -1092,7 +1573,7 @@
   }
 
   function validateBedrockParam(param, index, ovState) {
-    const label = `„${param.token}“`;
+    const label = `„${paramLabel(param.token)}“`;
     const value = String(ovState.v[index] ?? '').trim();
     if (param.enum) {
       const values = bedrockEnums[param.enum];
@@ -1103,7 +1584,7 @@
       if (Array.isArray(values) && values.length > 1) {
         if (!value) {
           if (param.optional) return { status: 'omitted', included: false };
-          return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${param.token}>` };
+          return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${paramLabel(param.token)}>` };
         }
         if (!values.includes(value)) {
           return {
@@ -1118,7 +1599,7 @@
     }
     if (!value) {
       if (param.optional) return { status: 'omitted', included: false };
-      return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${param.token}>` };
+      return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${paramLabel(param.token)}>` };
     }
     if (param.type === 'INT' && !INT_PATTERN.test(value)) {
       return { status: 'invalid', included: true, message: `${label} muss eine ganze Zahl sein.`, tokenText: value };
@@ -1172,7 +1653,6 @@
     const id = `field-${key}`;
     const value = step.value ?? '';
     const required = !step.optional;
-    const typeBadge = `<span class="field__badge field__badge--type">${esc(node.type)}</span>`;
     const optionalBadge = step.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
     let control = '';
     let metaHtml = '';
@@ -1194,11 +1674,11 @@
         key,
         id,
         value,
-        placeholder: `Wert eingeben oder wählen (${combo.registry})`,
+        placeholder: 'Wert eingeben oder wählen',
         required,
       });
-      const bits = [`Werteliste: ${combo.registry} (${fmt(combo.options.length)} Einträge)`, 'eigener Wert erlaubt'];
-      if (combo.tags) bits.push('Tags mit #');
+      const bits = [`Auswahl aus ${fmt(combo.options.length)} Werten`, 'eigener Wert erlaubt'];
+      if (combo.tags) bits.push('Tags mit # möglich');
       metaHtml = `<p class="field__meta" id="meta-${key}">${esc(bits.join(' · '))}</p>`;
     } else {
       const suggestions = literalSuggestions(node);
@@ -1215,8 +1695,8 @@
 
     return `<div class="field" data-field="${key}">
       <div class="field__label">
-        <label class="field__token" for="${id}">${esc(node.token)}</label>
-        ${typeBadge}${optionalBadge}
+        <label class="field__token" for="${id}">${esc(paramLabel(node.token))}</label>
+        ${optionalBadge}
       </div>
       <div class="field__control">${control}</div>
       ${helpHtml}
@@ -1240,11 +1720,12 @@
     const items = candidates
       .map((node, index) => {
         const isLiteral = node.kind === 'literal';
-        const haystack = norm([node.token, node.type || '', node.props && node.props.registry ? node.props.registry : ''].join(' '));
+        const label = isLiteral ? node.token : paramLabel(node.token);
+        const haystack = norm([node.token, label, node.type || '', node.props && node.props.registry ? node.props.registry : ''].join(' '));
         if (isLiteral) {
           return `<button type="button" class="choice choice--literal" data-choice-index="${index}" data-search="${esc(haystack)}" title="Schlüsselwort">${esc(node.token)}</button>`;
         }
-        return `<button type="button" class="choice choice--arg" data-choice-index="${index}" data-search="${esc(haystack)}" title="Parameter ${esc(node.token)} (${esc(node.type)})">${esc(node.token)}<span class="choice__type">${esc(node.type)}</span></button>`;
+        return `<button type="button" class="choice choice--arg" data-choice-index="${index}" data-search="${esc(haystack)}" title="Wert für: ${esc(label)}">${esc(label)}</button>`;
       })
       .join('');
     const filter =
@@ -1318,15 +1799,15 @@
     return specialEditorShell('Selektor-Editor', `
       <div class="special-grid">
         <label class="special-label">Basis<select class="input" data-sel-base>${base}</select></label>
-        <label class="special-label">Typ (type)<input class="input" data-sel-type placeholder="z. B. minecraft:zombie"></label>
+        <label class="special-label">Typ<input class="input" data-sel-type placeholder="z. B. minecraft:zombie"></label>
         <label class="special-label">Name<input class="input" data-sel-name placeholder="Spielername"></label>
         <label class="special-label">Tag<input class="input" data-sel-tag placeholder="z. B. boss"></label>
         ${edition === 'java' ? `
         <label class="special-label">Distanz<input class="input" data-sel-dist placeholder="z. B. ..5 oder 2..5"></label>
         <label class="special-label">Limit<input class="input" data-sel-limit placeholder="z. B. 3"></label>
         ` : `
-        <label class="special-label">Radius (r)<input class="input" data-sel-radius placeholder="z. B. 5"></label>
-        <label class="special-label">Anzahl (c)<input class="input" data-sel-count placeholder="z. B. 3"></label>
+        <label class="special-label">Radius<input class="input" data-sel-radius placeholder="z. B. 5"></label>
+        <label class="special-label">Anzahl<input class="input" data-sel-count placeholder="z. B. 3"></label>
         `}
         <label class="special-label special-label--wide">Zusatzfilter (roh)<input class="input" data-sel-extra placeholder="${esc(extraPlaceholder)}"></label>
       </div>
@@ -1442,6 +1923,8 @@
     { label: 'Clone', command: '/clone 0 0 0 1 1 1 2 2 2' },
   ];
 
+  // Die Speicher-Schlüssel beginnen bewusst weiterhin mit "bb:". So bleiben
+  // gespeicherte Favoriten und der Verlauf aus früheren Versionen erhalten.
   function readStorageList(key) {
     try {
       const raw = window.localStorage ? window.localStorage.getItem(key) : null;
@@ -1460,6 +1943,52 @@
     }
   }
 
+  function readStorageMap(key) {
+    try {
+      const raw = window.localStorage ? window.localStorage.getItem(key) : null;
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (error) {
+      return {};
+    }
+  }
+
+  function writeStorageMap(key, value) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      // localStorage kann blockiert sein; dann nur im Speicher.
+    }
+  }
+
+  function readUsageCounts() {
+    return readStorageMap(`bb:usage:${state.edition}`);
+  }
+
+  function recordUsage(text) {
+    const match = /^\/([a-z0-9-]+)/i.exec(String(text || '').trim());
+    if (!match) return;
+    const name = match[1].toLowerCase();
+    const counts = readUsageCounts();
+    counts[name] = (Number(counts[name]) || 0) + 1;
+    writeStorageMap(`bb:usage:${state.edition}`, counts);
+  }
+
+  function recordRecentCommand(name) {
+    if (!name) return;
+    const key = `bb:recent:${state.edition}`;
+    const list = readStorageList(key).filter((entry) => entry !== name);
+    list.unshift(name);
+    writeStorageList(key, list.slice(0, 8));
+  }
+
+  function popularCommandNames() {
+    const names = new Set(commandsFor(state.edition).map((cmd) => cmd.name));
+    const usage = readUsageCounts();
+    const base = (POPULAR_COMMANDS[state.edition] || []).filter((name) => names.has(name));
+    return base.slice().sort((a, b) => (Number(usage[b]) || 0) - (Number(usage[a]) || 0) || base.indexOf(a) - base.indexOf(b));
+  }
+
   function addToHistory(text) {
     const value = String(text || '').trim();
     if (!value) return;
@@ -1467,6 +1996,43 @@
     const list = readStorageList(key).filter((entry) => entry !== value);
     list.unshift(value);
     writeStorageList(key, list.slice(0, 20));
+    recordUsage(value);
+  }
+
+  // Befehl in der Adresse und im Browserverlauf speichern.
+  function parseCommandHash(hash) {
+    const match = /^#\/(java|bedrock)\/([a-z0-9-]+)$/i.exec(String(hash || ''));
+    if (!match) return null;
+    return { edition: match[1].toLowerCase(), name: match[2].toLowerCase() };
+  }
+
+  function buildCommandHash(editionId, name) {
+    return `#/${editionId}/${encodeURIComponent(name)}`;
+  }
+
+  function writeLocation(mode, editionId, name) {
+    try {
+      if (!window.history || typeof window.history.pushState !== 'function') return;
+      const base = window.location.href.split('#')[0];
+      const url = name ? `${base}${buildCommandHash(editionId, name)}` : base;
+      const data = { cl: 1, edition: editionId || null, command: name || null };
+      if (mode === 'push') window.history.pushState(data, '', url);
+      else window.history.replaceState(data, '', url);
+    } catch (error) {
+      // Manche Browser erlauben kein Ändern der Adresse (z. B. file://). Die App läuft ohne weiter.
+    }
+  }
+
+  function selectedNameForEdition(editionId) {
+    return editionId === 'java' ? state.selected.java : state.selected.bedrock;
+  }
+
+  function syncLocation(mode) {
+    const name = selectedNameForEdition(state.edition);
+    if (!name) return;
+    const cur = parseCommandHash(window.location.hash);
+    const same = cur && cur.edition === state.edition && cur.name === name;
+    writeLocation(same ? 'replace' : mode, state.edition, name);
   }
 
   function loadFavorites() {
@@ -1599,26 +2165,13 @@
     const steps = state.java.steps;
     const undoIndex = findJavaUndoIndex(steps);
 
-    const chips = steps.map((step, index) => renderStepChip(step, index)).join('');
-    const stepBlock = `<div class="editor-block">
-      <div class="editor-block__head">
-        <h2 class="editor-block__title">Schritte</h2>
-        <button type="button" class="btn btn--small btn--ghost" data-action="back" title="Letzte Auswahl zurücknehmen"${undoIndex < 0 ? ' disabled' : ''}>Schritt zurück</button>
-      </div>
-      <div class="steps" aria-label="Aktueller Befehlspfad">${chips}</div>
-    </div>`;
-
+    // Eingabefelder stehen direkt unter dem Befehlsnamen.
     const fieldBlocks = [];
     steps.forEach((step, index) => {
       if (step.root || step.node.kind !== 'argument') return;
       fieldBlocks.push(renderJavaField(step, index));
     });
-    const fieldsBlock = fieldBlocks.length
-      ? `<div class="editor-block">
-          <div class="editor-block__head"><h2 class="editor-block__title">Werte</h2><span class="choices__count">${fieldBlocks.length} Parameter</span></div>
-          <div class="fields">${fieldBlocks.join('')}</div>
-        </div>`
-      : '';
+    const fieldsBlock = fieldBlocks.length ? `<div class="fields">${fieldBlocks.join('')}</div>` : '';
 
     let continuation = '';
     if (st.redirect === '@root') {
@@ -1634,7 +2187,18 @@
       continuation = `<div class="editor-block"><p class="editor-note">${steps.length <= 1 ? 'Dieser Befehl hat keine Parameter.' : 'Keine weiteren Schritte möglich.'}</p></div>`;
     }
 
-    return renderExampleBox() + stepBlock + fieldsBlock + continuation + renderSpecialEditors('java') + renderComfortPanel();
+    const chips = steps.map((step, index) => renderStepChip(step, index)).join('');
+    const stepsFold = `<details class="fold" data-fold="steps"${foldOpen.steps ? ' open' : ''}>
+      <summary class="fold__summary"><span class="fold__title">Schritte</span><span class="fold__meta">${steps.length} ${steps.length === 1 ? 'Schritt' : 'Schritte'}</span></summary>
+      <div class="fold__body">
+        <div class="editor-block__head">
+          <button type="button" class="btn btn--small btn--ghost" data-action="back" title="Letzte Auswahl zurücknehmen"${undoIndex < 0 ? ' disabled' : ''}>Schritt zurück</button>
+        </div>
+        <div class="steps" aria-label="Aktueller Befehlspfad">${chips}</div>
+      </div>
+    </details>`;
+
+    return fieldsBlock + continuation + stepsFold + renderExampleBox() + renderExtraFold('java');
   }
 
   /* ------------------------------------------------------------------ */
@@ -1644,8 +2208,7 @@
   function renderBedrockField(cmd, overload, param, index, ovState) {
     const key = `b-${index}`;
     const id = `field-${key}`;
-    const tokenLabel = esc(param.token);
-    const typeBadge = `<span class="field__badge field__badge--type">${esc(param.type)}</span>`;
+    const tokenLabel = esc(paramLabel(param.token));
     const optionalBadge = param.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
     const values = param.enum ? bedrockEnums[param.enum] : null;
     const enumValues = Array.isArray(values) ? values : [];
@@ -1659,31 +2222,30 @@
         return `<div class="field" data-field="${key}">
           <div class="field__label">
             <label class="field__token" for="${id}">${tokenLabel}</label>
-            ${typeBadge}${optionalBadge}
+            ${optionalBadge}
           </div>
           <div class="field__control">
             <div class="fixed-token fixed-token--toggle">
               <label class="check"><input type="checkbox" id="${id}" data-bedrock-single="${index}"${checked ? ' checked' : ''}><span>verwenden</span></label>
               <code>${esc(fixedValue)}</code>
-              <span class="fixed-token__note">fester Wert (1 von 1)</span>
+              <span class="fixed-token__note">fester Wert</span>
             </div>
           </div>
-          ${helpHtml}<p class="field__meta">Werteliste: 1 Wert (Enum ${esc(param.enum)})</p>
+          ${helpHtml}
           <p class="field__error" data-error-for="${key}" hidden></p>
         </div>`;
       }
       return `<div class="field" data-field="${key}">
         <div class="field__label">
           <span class="field__token">${tokenLabel}</span>
-          ${typeBadge}
         </div>
         <div class="field__control">
           <div class="fixed-token">
             <code>${esc(fixedValue)}</code>
-            <span class="fixed-token__note">fester Wert (1 von 1)</span>
+            <span class="fixed-token__note">fester Wert</span>
           </div>
         </div>
-        ${helpHtml}<p class="field__meta">Werteliste: 1 Wert (Enum ${esc(param.enum)})</p>
+        ${helpHtml}
         <p class="field__error" data-error-for="${key}" hidden></p>
       </div>`;
     }
@@ -1701,12 +2263,12 @@
       return `<div class="field" data-field="${key}">
         <div class="field__label">
           <label class="field__token" for="${id}">${tokenLabel}</label>
-          ${typeBadge}${optionalBadge}
+          ${optionalBadge}
         </div>
         <div class="field__control">
           ${renderComboControl({ key, id, value: ovState.v[index] ?? '', placeholder, required: !param.optional })}
         </div>
-        ${helpHtml}<p class="field__meta">Werteliste: ${fmt(enumValues.length)} Werte (Enum ${esc(param.enum)})</p>
+        ${helpHtml}<p class="field__meta">Auswahl aus ${fmt(enumValues.length)} Werten</p>
         <p class="field__error" data-error-for="${key}" hidden></p>
       </div>`;
     }
@@ -1725,28 +2287,28 @@
       return `<div class="field" data-field="${key}">
         <div class="field__label">
           <label class="field__token" for="${id}">${tokenLabel}</label>
-          ${typeBadge}${optionalBadge}
+          ${optionalBadge}
         </div>
         <div class="field__control">
           ${renderComboControl({ key, id, value: ovState.v[index] ?? '', placeholder, required: !param.optional })}
         </div>
-        ${helpHtml}<p class="field__meta">Werteliste: ${fmt(extra.options.length)} Einträge (${esc(extra.label)}) · eigener Wert erlaubt</p>
+        ${helpHtml}<p class="field__meta">Auswahl aus ${fmt(extra.options.length)} Einträgen · eigener Wert erlaubt</p>
         <p class="field__error" data-error-for="${key}" hidden></p>
       </div>`;
     }
 
     const placeholder = param.optional ? 'optional – leer lassen' : param.type === 'INT' ? 'Ganzzahl eingeben' : 'Wert eingeben';
-    const meta = `Freitext ohne Werteliste${param.type === 'INT' ? ' · Prüfung auf Ganzzahl' : ''}`;
+    const meta = param.type === 'INT' ? 'Ganze Zahl' : '';
     return `<div class="field" data-field="${key}">
       <div class="field__label">
         <label class="field__token" for="${id}">${tokenLabel}</label>
-        ${typeBadge}${optionalBadge}
+        ${optionalBadge}
       </div>
       <div class="field__control">
         <input class="input" id="${id}" type="text" data-bedrock-input="${index}" value="${esc(ovState.v[index] ?? '')}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"${param.optional ? '' : ' aria-required="true"'}>
       </div>
       ${helpHtml}
-      <p class="field__meta">${esc(meta)}</p>
+      ${meta ? `<p class="field__meta">${esc(meta)}</p>` : ''}
       <p class="field__error" data-error-for="${key}" hidden></p>
     </div>`;
   }
@@ -1763,52 +2325,42 @@
 
     let overloadBlock;
     if (overloads.length === 1) {
-      overloadBlock = `<div class="editor-block">
-        <div class="choices__head">
-          <h2 class="editor-block__title">Überladung</h2>
-          <span class="choices__count">1 von 1</span>
-        </div>
-        <p class="overload-single">
-          <span class="overload__num">Überladung ${esc(overload.overload)}</span>
-          <span class="overload__pattern">${esc(bedrockPattern(overload))}</span>
-        </p>
-      </div>`;
+      overloadBlock = `<p class="overload-single">
+        <span class="overload__num">Aufbau</span>
+        <span class="overload__pattern">${esc(bedrockPattern(overload))}</span>
+      </p>`;
     } else {
       const buttons = overloads
         .map((entry, entryIndex) => {
           const pattern = bedrockPattern(entry);
           return `<button type="button" class="overload" data-overload="${entryIndex}" aria-pressed="${entryIndex === index}" title="${esc(pattern)}">
-            <span class="overload__num">Überladung ${esc(entry.overload)}</span>
+            <span class="overload__num">Variante ${esc(entry.overload)}</span>
             <span class="overload__pattern">${esc(pattern)}</span>
           </button>`;
         })
         .join('');
       overloadBlock = `<div class="editor-block">
         <div class="choices__head">
-          <h2 class="editor-block__title">Überladung</h2>
+          <h2 class="editor-block__title">Aufbau wählen</h2>
           <span class="choices__count">${overloads.length} Varianten</span>
         </div>
-        <div class="overload-list" role="group" aria-label="Überladung wählen">${buttons}</div>
+        <div class="overload-list" role="group" aria-label="Aufbau wählen">${buttons}</div>
       </div>`;
     }
 
     let paramsBlock;
     if (params.length === 0) {
-      paramsBlock = '<div class="editor-block"><p class="editor-note">Diese Überladung hat keine Parameter.</p></div>';
+      paramsBlock = '<div class="editor-block"><p class="editor-note">Diese Variante hat keine Werte.</p></div>';
     } else {
       const hasOptional = params.some((param) => param.optional);
       const fields = params.map((param, paramIndex) => renderBedrockField(cmd, overload, param, paramIndex, ovState)).join('');
       paramsBlock = `<div class="editor-block">
-        <div class="editor-block__head">
-          <h2 class="editor-block__title">Parameter</h2>
-          <span class="choices__count">${params.length} Parameter</span>
-        </div>
         ${hasOptional ? '<p class="editor-hint">Optionale Felder leer lassen, wenn der Parameter nicht im Befehl vorkommen soll.</p>' : ''}
         <div class="fields">${fields}</div>
       </div>`;
     }
 
-    return renderExampleBox() + overloadBlock + paramsBlock + renderSpecialEditors('bedrock') + renderComfortPanel();
+    return overloadBlock + paramsBlock + renderExampleBox() + renderExtraFold('bedrock');
   }
 
   function renderEditor() {
@@ -1817,6 +2369,11 @@
     currentChoices = [];
     suppressComboFocus = false;
     els.editorCard.innerHTML = state.edition === 'java' ? renderJavaEditor() : renderBedrockEditor();
+    els.editorCard.querySelectorAll('details.fold').forEach((detailsEl) => {
+      detailsEl.addEventListener('toggle', () => {
+        if (detailsEl.dataset.fold) foldOpen[detailsEl.dataset.fold] = detailsEl.open;
+      });
+    });
     for (const panel of els.editorCard.querySelectorAll('.special-editor')) {
       updateSelectorPreview(panel);
       updateCoordinatePreview(panel);
@@ -1880,7 +2437,7 @@
   function exampleForCurrent() {
     const editionId = state.edition;
     const name = editionId === 'java' ? state.selected.java : state.bedrock.command;
-    const sets = window.BB_EXAMPLES || {};
+    const sets = window.CL_EXAMPLES || {};
     const set = sets[editionId] || {};
     const text = name && typeof set[name] === 'string' ? set[name] : '';
     return { name, text };
@@ -1889,14 +2446,29 @@
   function renderExampleBox() {
     const { text } = exampleForCurrent();
     if (!text) return '';
-    return `<div class="example-box">
-      <div class="example-box__head">
-        <span class="example-box__label">Beispiel</span>
-        <button type="button" class="btn btn--small btn--ghost" data-action="load-example" title="Beispielwerte ins Formular übernehmen">Beispiel laden</button>
+    return `<details class="fold" data-fold="example"${foldOpen.example ? ' open' : ''}>
+      <summary class="fold__summary"><span class="fold__title">Beispiel</span><span class="fold__meta">Typischer Befehl</span></summary>
+      <div class="fold__body">
+        <p class="example-box__code"><code>${esc(text)}</code></p>
+        <p class="example-box__note">Ein typischer Befehl für diese Aufgabe. „Beispiel laden“ trägt die Werte ins Formular ein. Sie können sie danach ändern.</p>
+        <div class="example-actions">
+          <button type="button" class="btn btn--small btn--ghost" data-action="load-example" title="Beispielwerte ins Formular übernehmen">Beispiel laden</button>
+        </div>
       </div>
-      <p class="example-box__code"><code>${esc(text)}</code></p>
-      <p class="example-box__note">Ein typischer Befehl für diese Aufgabe. „Beispiel laden“ trägt die Werte ins Formular ein. Sie können sie danach ändern.</p>
-    </div>`;
+    </details>`;
+  }
+
+  function renderExtraFold(editionId) {
+    const name = editionId === 'java' ? state.selected.java : state.selected.bedrock;
+    const tags = commandMetaTags(editionId, name);
+    return `<details class="fold" data-fold="extra"${foldOpen.extra ? ' open' : ''}>
+      <summary class="fold__summary"><span class="fold__title">Zusatzinfos</span><span class="fold__meta">Info, Vorlagen, Favoriten</span></summary>
+      <div class="fold__body">
+        ${tags.length ? `<div class="command-head__meta">${tags.join('')}</div>` : ''}
+        ${renderSpecialEditors(editionId)}
+        ${renderComfortPanel()}
+      </div>
+    </details>`;
   }
 
   function javaMatchCommand(name, tokens) {
@@ -2070,6 +2642,8 @@
       applyEdition('bedrock');
     }
     revealEditorAfterSelection();
+    recordRecentCommand(resolved);
+    syncLocation('push');
     return { ok: true, edition: targetEdition, command: resolved, switchedEdition: targetEdition !== currentEdition };
   }
 
@@ -2119,7 +2693,7 @@
         const value = String(step.value ?? '').trim();
         const fieldKey = `j-${index}`;
         if (value) tokens.push({ text: value, cls: 'tok', fieldKey });
-        else tokens.push({ text: `<${node.token}>`, cls: 'tok tok--missing', fieldKey });
+        else tokens.push({ text: `<${paramLabel(node.token)}>`, cls: 'tok tok--missing', fieldKey });
         const result = validateJavaArgument(node, step.value);
         if (result.status === 'missing') issues.push({ kind: 'missing', message: result.message, fieldKey: `j-${index}` });
         else if (result.status === 'invalid') issues.push({ kind: 'error', message: result.message, fieldKey: `j-${index}` });
@@ -2256,6 +2830,11 @@
       model.status === 'complete' ? 'ok' : model.status === 'invalid' ? 'error' : model.status === 'expert' ? 'expert' : 'warn';
     els.statusBadge.textContent = model.statusLabel;
     els.statusBadge.className = `status-badge status-badge--${badgeClass}`;
+    if (els.previewCompactCode) {
+      els.previewCompactCode.textContent = model.copyText || '';
+      els.previewCompactCode.classList.toggle('preview-bar__code--incomplete', !model.canCopy);
+      els.previewCompactCode.title = model.copyText || '';
+    }
     if (model.mode === 'expert') {
       els.previewCode.innerHTML = `<span class="tok">${esc(model.copyText)}</span>`;
     } else {
@@ -2277,6 +2856,7 @@
       })
       .join('');
     els.copyButton.disabled = !model.canCopy;
+    if (els.copyCompact) els.copyCompact.disabled = !model.canCopy;
     els.copyButton.title = model.canCopy
       ? 'Befehl in die Zwischenablage kopieren'
       : 'Befehl ist noch nicht vollständig oder enthält ungültige Werte';
@@ -2309,7 +2889,7 @@
       if (combo) {
         options = combo.options.map((entry) => ({ value: entry.value, hint: entry.hint || '' }));
         mode = 'suggest';
-        const bits = [`Werteliste: ${fmt(combo.options.length)} Einträge`, 'eigener Wert erlaubt'];
+        const bits = [`Auswahl aus ${fmt(combo.options.length)} Werten`, 'eigener Wert erlaubt'];
         meta = bits.join(' · ');
       } else {
         options = literalSuggestions(node).map((value) => ({ value, hint: '' }));
@@ -2321,7 +2901,7 @@
         renderPreview();
       };
       return {
-        label: node.token,
+        label: paramLabel(node.token),
         type: node.type,
         optional: !!step.optional,
         value: String(step.value ?? ''),
@@ -2348,16 +2928,16 @@
           ? extra.options.map((entry) => ({ ...entry }))
           : [];
       let meta;
-      if (param.enum) meta = `Werteliste: ${fmt(enumValues.length)} Werte (Enum ${param.enum})`;
-      else if (options.length) meta = `Werteliste: ${fmt(options.length)} Einträge (${extra.label}) · eigener Wert erlaubt`;
-      else meta = `Freitext ohne Werteliste${param.type === 'INT' ? ' · Prüfung auf Ganzzahl' : ''}`;
+      if (param.enum) meta = `Auswahl aus ${fmt(enumValues.length)} Werten`;
+      else if (options.length) meta = `Auswahl aus ${fmt(options.length)} Einträgen · eigener Wert erlaubt`;
+      else meta = param.type === 'INT' ? 'Ganze Zahl' : '';
       const apply = (next) => {
         ctx.ovState.v[index] = next;
         renderEditor();
         renderPreview();
       };
       return {
-        label: param.token,
+        label: paramLabel(param.token),
         type: param.type,
         optional: !!param.optional,
         value: String(ctx.ovState.v[index] ?? ''),
@@ -2392,7 +2972,7 @@
     const ctx = fillContextFor(fieldKey);
     if (!ctx || !els.fillMenu || !els.fillPanel) return;
     fillContext = ctx;
-    const badges = `<span class="field__badge field__badge--type">${esc(ctx.type)}</span>${ctx.optional ? '<span class="field__badge field__badge--opt">optional</span>' : ''}`;
+    const badges = ctx.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
     const placeholder = ctx.mode === 'pick' ? 'Wert wählen oder suchen' : ctx.options.length ? 'Wert eingeben oder wählen' : 'Wert eingeben';
     els.fillPanel.innerHTML = `
       <div class="fill-head">
@@ -2415,7 +2995,7 @@
     const renderOptions = () => {
       if (!list) return;
       if (ctx.options.length === 0) {
-        list.innerHTML = '<p class="fill-no-list">Keine Werteliste – freien Wert eingeben.</p>';
+        list.innerHTML = '<p class="fill-no-list">Keine Auswahl vorhanden – eigenen Wert eingeben.</p>';
         return;
       }
       const query = (input ? input.value.trim() : '').toLowerCase();
@@ -2465,11 +3045,12 @@
     if (cancelBtn) cancelBtn.addEventListener('click', closeFillDialog);
   }
 
-  function setPreviewClosed(closed) {
-    document.body.classList.toggle('preview-closed', !!closed);
+  function setPreviewExpanded(expanded) {
+    document.body.classList.toggle('preview-expanded', !!expanded);
+    document.body.classList.remove('preview-closed');
     if (els.previewToggle) {
-      const label = closed ? 'Vorschau öffnen' : 'Vorschau schließen';
-      els.previewToggle.setAttribute('aria-expanded', closed ? 'false' : 'true');
+      const label = expanded ? 'Vorschau zuklappen' : 'Vorschau aufklappen';
+      els.previewToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       els.previewToggle.setAttribute('aria-label', label);
       els.previewToggle.title = label;
     }
@@ -3104,16 +3685,19 @@
   /* Edition, Befehl, Verdrahtung                                        */
   /* ------------------------------------------------------------------ */
 
-  function selectCommand(name) {
-    const editionId = state.edition;
+  function defaultCommandName(editionId) {
     const map = editionId === 'java' ? javaCommands : bedrockCommands;
-    if (!map.has(name)) return;
-    if (state.selected[editionId] === name) return;
+    if (editionId === 'java') return map.has('give') ? 'give' : java.commands.slice().sort(byName)[0].name;
+    return map.has('gamemode') ? 'gamemode' : bedrock.commands.slice().sort(byName)[0].name;
+  }
 
+  // Setzt die Auswahl intern, ohne Adresse oder Verlauf zu ändern.
+  function setSelectedCommand(editionId, name) {
+    const map = editionId === 'java' ? javaCommands : bedrockCommands;
+    if (!map.has(name)) return false;
     state.selected[editionId] = name;
     state[editionId].expert = '';
-    els.expertInput.value = '';
-
+    if (els.expertInput) els.expertInput.value = '';
     if (editionId === 'java') {
       state.java.steps = [{ root: true, name }];
       javaAutoDescendForActiveFrame(state.java.steps);
@@ -3123,19 +3707,44 @@
       state.bedrock.overloadIndex = 0;
       delete state.bedrock.data[name];
     }
+    return true;
+  }
 
-    syncCommandListSelection();
-    renderCommandHead();
-    renderEditor();
-    renderPreview();
+  function selectCommand(name, options = {}) {
+    const editionId = state.edition;
+    const map = editionId === 'java' ? javaCommands : bedrockCommands;
+    if (!map.has(name)) return false;
+    const changed = state.selected[editionId] !== name || (editionId === 'bedrock' && state.bedrock.command !== name);
+    if (changed && !setSelectedCommand(editionId, name)) return false;
 
+    if (changed) {
+      syncCommandListSelection();
+      renderCommandHead();
+      renderEditor();
+      renderPreview();
+    }
+
+    if (options.history !== 'none') {
+      recordRecentCommand(name);
+      syncLocation(options.history === 'replace' ? 'replace' : 'push');
+      if (state.quick === 'recent') renderCommandList();
+    }
     revealEditorAfterSelection();
+    return true;
+  }
+
+  function scrollPageTop() {
+    const root = document.scrollingElement || document.documentElement;
+    if (root) root.scrollTop = 0;
+    if (document.documentElement) document.documentElement.scrollTop = 0;
+    if (document.body) document.body.scrollTop = 0;
   }
 
   function revealEditorAfterSelection() {
     if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches) {
       document.body.classList.add('view-generator');
-      setPreviewClosed(false);
+      setPreviewExpanded(false);
+      scrollPageTop();
     } else if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1000px)').matches) {
       if (els.editorCard && typeof els.editorCard.scrollIntoView === 'function') els.editorCard.scrollIntoView({ block: 'start' });
     }
@@ -3148,6 +3757,7 @@
       btn.setAttribute('aria-pressed', String(btn.dataset.edition === editionId));
     });
     els.expertInput.value = state[editionId].expert || '';
+    renderQuickTabs();
     renderCategories();
     renderCommandList();
     renderCommandHead();
@@ -3156,11 +3766,51 @@
     renderReadyList();
   }
 
+  // Adresse und Browserverlauf: #/java/give, #/bedrock/gamemode usw.
+  function applyLocationTarget(editionId, name) {
+    const map = editionId === 'java' ? javaCommands : bedrockCommands;
+    if (!map.has(name)) return false;
+    const changedEdition = state.edition !== editionId;
+    const changedName = state.selected[editionId] !== name || (editionId === 'bedrock' && state.bedrock.command !== name);
+    if (changedName) setSelectedCommand(editionId, name);
+    if (changedEdition || changedName) applyEdition(editionId);
+    return true;
+  }
+
+  function onLocationChange() {
+    const target = parseCommandHash(window.location.hash);
+    const mobile = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches;
+    if (!target) {
+      // Ohne Befehl in der Adresse: auf dem Handy die Liste zeigen, am Rechner den Standardbefehl.
+      if (mobile) {
+        document.body.classList.remove('view-generator');
+        setPreviewExpanded(false);
+        scrollPageTop();
+      } else {
+        applyLocationTarget(state.edition, defaultCommandName(state.edition));
+      }
+      return;
+    }
+    if (applyLocationTarget(target.edition, target.name)) {
+      if (mobile) {
+        document.body.classList.add('view-generator');
+        setPreviewExpanded(false);
+        scrollPageTop();
+      }
+    }
+  }
+
   function bindEvents() {
     els.editionSwitch.addEventListener('click', (event) => {
       const btn = event.target.closest('[data-edition]');
       if (!btn) return;
-      if (btn.dataset.edition !== state.edition) applyEdition(btn.dataset.edition);
+      const nextEdition = btn.dataset.edition;
+      if (nextEdition !== state.edition) {
+        applyEdition(nextEdition);
+        const mobile = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches;
+        if (mobile && !document.body.classList.contains('view-generator')) writeLocation('replace', null, null);
+        else syncLocation('replace');
+      }
     });
 
     els.commandSearch.addEventListener('input', () => {
@@ -3177,16 +3827,37 @@
       renderCommandList();
     });
 
+    if (els.quickTabs) {
+      els.quickTabs.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-quick]');
+        if (!btn) return;
+        const quick = btn.dataset.quick;
+        if (!QUICK_TABS.some((tab) => tab.id === quick) || state.quick === quick) return;
+        state.quick = quick;
+        renderQuickTabs();
+        renderCategories();
+        renderCommandList();
+        if (els.commandList) els.commandList.scrollTop = 0;
+      });
+    }
+
     els.commandList.addEventListener('click', (event) => {
       const cmdBtn = event.target.closest('[data-command]');
       if (cmdBtn) {
         selectCommand(cmdBtn.dataset.command);
         return;
       }
+      const savedBtn = event.target.closest('[data-saved-command]');
+      if (savedBtn) {
+        useSavedCommand(savedBtn.dataset.savedCommand);
+        return;
+      }
       if (event.target.closest('[data-action="clear-filters"]')) {
         state.search = '';
         state.category = 'all';
+        state.quick = 'all';
         els.commandSearch.value = '';
+        renderQuickTabs();
         renderCategories();
         renderCommandList();
         els.commandSearch.focus();
@@ -3217,6 +3888,7 @@
     }
 
     els.copyButton.addEventListener('click', copyCommand);
+    if (els.copyCompact) els.copyCompact.addEventListener('click', copyCommand);
     els.resetButton.addEventListener('click', resetCurrent);
 
     els.expertInput.addEventListener('input', () => {
@@ -3330,19 +4002,14 @@
     });
     if (els.previewToggle) {
       els.previewToggle.addEventListener('click', () => {
-        setPreviewClosed(true);
-        if (els.previewReopen) els.previewReopen.focus();
-      });
-    }
-    if (els.previewReopen) {
-      els.previewReopen.addEventListener('click', () => {
-        setPreviewClosed(false);
-        if (els.previewToggle) els.previewToggle.focus();
+        setPreviewExpanded(!document.body.classList.contains('preview-expanded'));
       });
     }
     if (els.backButton) {
       els.backButton.addEventListener('click', () => {
+        if (window.location.hash) writeLocation('push', null, null);
         document.body.classList.remove('view-generator');
+        setPreviewExpanded(false);
       });
     }
   }
@@ -3354,15 +4021,36 @@
     renderFooter();
     renderInfoVersions();
 
-    state.selected.java = javaCommands.has('give') ? 'give' : java.commands.slice().sort(byName)[0].name;
-    state.selected.bedrock = bedrockCommands.has('gamemode') ? 'gamemode' : bedrock.commands.slice().sort(byName)[0].name;
+    state.selected.java = defaultCommandName('java');
+    state.selected.bedrock = defaultCommandName('bedrock');
     state.java.steps = [{ root: true, name: state.selected.java }];
     javaAutoDescendForActiveFrame(state.java.steps);
     state.bedrock.command = state.selected.bedrock;
     state.bedrock.overloadIndex = 0;
 
     bindEvents();
-    applyEdition('java');
+
+    const initial = parseCommandHash(window.location.hash);
+    let startEdition = 'java';
+    let openedFromUrl = false;
+    if (initial) {
+      const map = initial.edition === 'java' ? javaCommands : bedrockCommands;
+      if (map.has(initial.name)) {
+        startEdition = initial.edition;
+        setSelectedCommand(initial.edition, initial.name);
+        openedFromUrl = true;
+      }
+    }
+    applyEdition(startEdition);
+    if (openedFromUrl) {
+      recordRecentCommand(selectedNameForEdition(startEdition));
+      if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches) {
+        document.body.classList.add('view-generator');
+        setPreviewExpanded(false);
+      }
+    }
+    window.addEventListener('popstate', onLocationChange);
+    window.addEventListener('hashchange', onLocationChange);
   }
 
   init();

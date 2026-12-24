@@ -1,4 +1,4 @@
-# Befehlsblock – Beispielbefehle zum Testen im Spiel
+# Commandly – Beispielbefehle zum Testen im Spiel
 
 ## Java Edition (20)
 

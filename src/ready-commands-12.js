@@ -1,5 +1,5 @@
-window.BB_READY = window.BB_READY || [];
-window.BB_READY.push(
+window.CL_READY = window.CL_READY || [];
+window.CL_READY.push(
   ...[
     {
       id: 'bedrock-give',

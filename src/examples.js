@@ -1,10 +1,10 @@
 /*
- * Befehlsblock – Beispielbefehle je Befehl.
+ * Commandly – Beispielbefehle je Befehl.
  * Reine UI-Inhalte: Ein typischer Befehl pro Befehl und Edition. Der Knopf
  * „Beispiel laden“ übernimmt die Werte mit den eingebetteten Daten ins Formular.
  * Die Beispiele werden im Build und in den Tests gegen die Daten geprüft.
  */
-window.BB_EXAMPLES = {
+window.CL_EXAMPLES = {
   java: {
     advancement: '/advancement grant @s only story/root',
     attribute: '/attribute @s max_health base set 20',

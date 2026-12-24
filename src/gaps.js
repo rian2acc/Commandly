@@ -1,9 +1,9 @@
 /*
- * Befehlsblock – Liste bekannter Lücken.
+ * Commandly – Liste bekannter Lücken.
  * Jeder Eintrag beschreibt einen Bereich, der einfach gelöst ist oder noch offen ist.
  * Die IDs müssen zu docs/gaps.md passen (Prüfung im Build).
  */
-window.BB_GAPS = [
+window.CL_GAPS = [
   {
     id: 'java-parser-values',
     area: 'Java',

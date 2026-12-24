@@ -1,9 +1,9 @@
 /*
- * Befehlsblock – deutsche Beschreibungen und Kategorien.
+ * Commandly – deutsche Beschreibungen und Kategorien.
  * Diese Texte sind UI-Inhalte und keine Syntaxquelle. Befehlsnamen, Parameter,
  * Literale und Auswahlwerte kommen ausschließlich aus den eingebetteten Daten.
  */
-window.BB_CATALOG = {
+window.CL_CATALOG = {
   categories: {
     items: { label: 'Items & Blöcke', hint: 'Items, Inventare, Blöcke und Bereiche' },
     entities: { label: 'Entitäten & Spieler', hint: 'Spieler, Mobs, Effekte und Fortbewegung' },
