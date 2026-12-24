@@ -25,7 +25,7 @@ jobs:
       - run: node scripts/build.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: index.html
+          path: .
 
   deploy:
     needs: build
