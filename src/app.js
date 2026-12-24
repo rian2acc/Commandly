@@ -53,6 +53,9 @@
     readyCount: byId('ready-count'),
     readyMenu: byId('ready-menu'),
     readyClose: byId('ready-close'),
+    fillMenu: byId('fill-menu'),
+    fillClose: byId('fill-close'),
+    fillPanel: byId('fill-panel'),
     infoButton: byId('info-button'),
     backButton: byId('back-button'),
     infoMenu: byId('info-menu'),
@@ -149,6 +152,7 @@
   let currentChoices = [];
   let rootPickerQuery = '';
   let lastModel = null;
+  let fillContext = null;
   const readyVersionIndex = new Map();
   const readyExpanded = new Set();
 
@@ -1346,8 +1350,9 @@
           continue;
         }
         const value = String(step.value ?? '').trim();
-        if (value) tokens.push({ text: value, cls: 'tok' });
-        else tokens.push({ text: `<${node.token}>`, cls: 'tok tok--missing' });
+        const fieldKey = `j-${index}`;
+        if (value) tokens.push({ text: value, cls: 'tok', fieldKey });
+        else tokens.push({ text: `<${node.token}>`, cls: 'tok tok--missing', fieldKey });
         const result = validateJavaArgument(node, step.value);
         if (result.status === 'missing') issues.push({ kind: 'missing', message: result.message, fieldKey: `j-${index}` });
         else if (result.status === 'invalid') issues.push({ kind: 'error', message: result.message, fieldKey: `j-${index}` });
@@ -1402,16 +1407,17 @@
       const results = bedrockEvaluate(cmd.name, overload);
       for (const result of results) {
         if (!result.included) continue;
+        const fieldKey = `b-${result.index}`;
         if (result.status === 'missing') {
-          tokens.push({ text: result.tokenText, cls: 'tok tok--missing' });
-          issues.push({ kind: 'missing', message: result.message, fieldKey: `b-${result.index}` });
+          tokens.push({ text: result.tokenText, cls: 'tok tok--missing', fieldKey });
+          issues.push({ kind: 'missing', message: result.message, fieldKey });
         } else if (result.status === 'invalid') {
-          tokens.push({ text: result.tokenText, cls: 'tok' });
-          issues.push({ kind: 'error', message: result.message, fieldKey: `b-${result.index}` });
+          tokens.push({ text: result.tokenText, cls: 'tok', fieldKey });
+          issues.push({ kind: 'error', message: result.message, fieldKey });
         } else if (result.fixed) {
           tokens.push({ text: result.value, cls: 'tok tok--lit' });
         } else {
-          tokens.push({ text: result.value, cls: 'tok' });
+          tokens.push({ text: result.value, cls: 'tok', fieldKey });
         }
       }
     } else {
@@ -1480,10 +1486,22 @@
     if (model.mode === 'expert') {
       els.previewCode.innerHTML = `<span class="tok">${esc(model.copyText)}</span>`;
     } else {
-      els.previewCode.innerHTML = model.tokens.map((token) => `<span class="${token.cls}">${esc(token.text)}</span>`).join(' ');
+      els.previewCode.innerHTML = model.tokens
+        .map((token) => {
+          const cls = token.fieldKey ? `${token.cls} tok--fill` : token.cls;
+          const attrs = token.fieldKey
+            ? ` data-fill="${esc(token.fieldKey)}" role="button" tabindex="0" title="Wert bearbeiten"`
+            : '';
+          return `<span class="${cls}"${attrs}>${esc(token.text)}</span>`;
+        })
+        .join(' ');
     }
     els.issues.innerHTML = model.issues
-      .map((issue) => `<li class="issue issue--${issue.kind}">${esc(issue.message)}</li>`)
+      .map((issue) => {
+        const cls = `issue issue--${issue.kind}${issue.fieldKey ? ' issue--clickable' : ''}`;
+        const attrs = issue.fieldKey ? ` data-fill="${esc(issue.fieldKey)}" role="button" tabindex="0" title="Wert bearbeiten"` : '';
+        return `<li class="${cls}"${attrs}>${esc(issue.message)}</li>`;
+      })
       .join('');
     els.copyButton.disabled = !model.canCopy;
     els.copyButton.title = model.canCopy
@@ -1494,6 +1512,175 @@
       els.copyFeedback.textContent = '';
       els.copyFeedback.className = 'copy-feedback';
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Parameter-Menü: Wert für ein <token> direkt aus der Vorschau        */
+  /* ------------------------------------------------------------------ */
+
+  function fillContextFor(fieldKey) {
+    const match = /^([jb])-(\d+)$/.exec(String(fieldKey || ''));
+    if (!match) return null;
+    const prefix = match[1];
+    const index = Number(match[2]);
+
+    if (prefix === 'j') {
+      if (state.edition !== 'java') return null;
+      const step = state.java.steps[index];
+      if (!step || step.root || !step.node || step.node.kind !== 'argument') return null;
+      const node = step.node;
+      const combo = javaValueOptions(node);
+      let options = [];
+      let mode = 'free';
+      let meta = javaFieldMeta(node).join(' · ');
+      if (combo) {
+        options = combo.options.map((entry) => ({ value: entry.value, hint: entry.hint || '' }));
+        mode = 'suggest';
+        const bits = [`Werteliste: ${fmt(combo.options.length)} Einträge`, 'eigener Wert erlaubt'];
+        meta = bits.join(' · ');
+      } else {
+        options = literalSuggestions(node).map((value) => ({ value, hint: '' }));
+        mode = options.length ? 'suggest' : 'free';
+      }
+      const apply = (next) => {
+        step.value = next;
+        renderEditor();
+        renderPreview();
+      };
+      return {
+        label: node.token,
+        type: node.type,
+        optional: !!step.optional,
+        value: String(step.value ?? ''),
+        options,
+        mode,
+        meta,
+        apply,
+      };
+    }
+
+    if (prefix === 'b') {
+      if (state.edition !== 'bedrock') return null;
+      const ctx = currentBedrockContext();
+      if (!ctx) return null;
+      const param = ctx.params[index];
+      if (!param) return null;
+      const values = param.enum ? bedrockEnums[param.enum] : null;
+      const enumValues = Array.isArray(values) ? values : [];
+      const options = enumValues.map((value) => ({ value, hint: '' }));
+      const meta = param.enum
+        ? `Werteliste: ${fmt(enumValues.length)} Werte (Enum ${param.enum})`
+        : `Freitext ohne Werteliste${param.type === 'INT' ? ' · Prüfung auf Ganzzahl' : ''}`;
+      const apply = (next) => {
+        ctx.ovState.v[index] = next;
+        renderEditor();
+        renderPreview();
+      };
+      return {
+        label: param.token,
+        type: param.type,
+        optional: !!param.optional,
+        value: String(ctx.ovState.v[index] ?? ''),
+        options,
+        mode: options.length ? 'pick' : 'free',
+        meta,
+        apply,
+      };
+    }
+    return null;
+  }
+
+  function closeFillDialog() {
+    if (els.fillMenu) els.fillMenu.hidden = true;
+    if (els.fillPanel) els.fillPanel.innerHTML = '';
+    fillContext = null;
+  }
+
+  function applyFill() {
+    if (!fillContext) return;
+    const input = byId('fill-input');
+    const value = input ? input.value.trim() : '';
+    const ctx = fillContext;
+    if (els.fillMenu) els.fillMenu.hidden = true;
+    if (els.fillPanel) els.fillPanel.innerHTML = '';
+    fillContext = null;
+    ctx.apply(value);
+  }
+
+  function openFillDialog(fieldKey) {
+    const ctx = fillContextFor(fieldKey);
+    if (!ctx || !els.fillMenu || !els.fillPanel) return;
+    fillContext = ctx;
+    const badges = `<span class="field__badge field__badge--type">${esc(ctx.type)}</span>${ctx.optional ? '<span class="field__badge field__badge--opt">optional</span>' : ''}`;
+    const placeholder = ctx.mode === 'pick' ? 'Wert wählen oder suchen' : ctx.options.length ? 'Wert eingeben oder wählen' : 'Wert eingeben';
+    els.fillPanel.innerHTML = `
+      <div class="fill-head">
+        <h3 class="fill-title" id="fill-title">Wert für <code>&lt;${esc(ctx.label)}&gt;</code></h3>
+        ${badges}
+      </div>
+      ${ctx.meta ? `<p class="fill-meta">${esc(ctx.meta)}</p>` : ''}
+      <input class="input" id="fill-input" type="text" autocomplete="off" spellcheck="false" aria-label="Wert für ${esc(ctx.label)}" value="${esc(ctx.value)}" placeholder="${esc(placeholder)}">
+      <div class="fill-suggestions" id="fill-suggestions" aria-label="Vorschläge"></div>
+      <div class="fill-actions">
+        <button type="button" class="btn btn--primary" id="fill-apply">Übernehmen</button>
+        <button type="button" class="btn btn--ghost" id="fill-clear">Leeren</button>
+        <button type="button" class="btn btn--ghost" id="fill-cancel">Abbrechen</button>
+      </div>`;
+    els.fillMenu.hidden = false;
+
+    const input = byId('fill-input');
+    const list = byId('fill-suggestions');
+    const renderOptions = () => {
+      if (!list) return;
+      if (ctx.options.length === 0) {
+        list.innerHTML = '<p class="fill-no-list">Keine Werteliste – freien Wert eingeben.</p>';
+        return;
+      }
+      const query = (input ? input.value.trim() : '').toLowerCase();
+      const filtered = ctx.options.filter((entry) => !query || entry.value.toLowerCase().includes(query));
+      const shown = filtered.slice(0, 60);
+      const parts = shown.map(
+        (entry) =>
+          `<button type="button" class="fill-suggestion" data-fill-value="${esc(entry.value)}">${esc(entry.value)}${entry.hint ? `<small>${esc(entry.hint)}</small>` : ''}</button>`
+      );
+      if (filtered.length > shown.length) parts.push(`<p class="fill-more">… ${fmt(filtered.length - shown.length)} weitere – Suche eingrenzen.</p>`);
+      if (shown.length === 0) parts.push('<p class="fill-more">Keine Treffer.</p>');
+      list.innerHTML = parts.join('');
+    };
+    renderOptions();
+    if (input) {
+      input.focus();
+      try {
+        input.setSelectionRange(input.value.length, input.value.length);
+      } catch (error) {
+        /* ignore */
+      }
+      input.addEventListener('input', renderOptions);
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        applyFill();
+      });
+    }
+    if (list) {
+      list.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-fill-value]');
+        if (!btn) return;
+        if (input) input.value = btn.dataset.fillValue;
+        applyFill();
+      });
+    }
+    const applyBtn = byId('fill-apply');
+    if (applyBtn) applyBtn.addEventListener('click', applyFill);
+    const clearBtn = byId('fill-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        if (input) input.value = '';
+        applyFill();
+      });
+    }
+    const cancelBtn = byId('fill-cancel');
+    if (cancelBtn) cancelBtn.addEventListener('click', closeFillDialog);
   }
 
   function legacyCopy(text) {
@@ -2207,6 +2394,21 @@
     els.editorCard.addEventListener('focusout', onEditorFocusOut);
     els.editorCard.addEventListener('keydown', onEditorKeyDown);
 
+    for (const host of [els.previewCode, els.issues]) {
+      if (!host) continue;
+      host.addEventListener('click', (event) => {
+        const target = event.target.closest('[data-fill]');
+        if (target) openFillDialog(target.dataset.fill);
+      });
+      host.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const target = event.target.closest('[data-fill]');
+        if (!target) return;
+        event.preventDefault();
+        openFillDialog(target.dataset.fill);
+      });
+    }
+
     els.copyButton.addEventListener('click', copyCommand);
     els.resetButton.addEventListener('click', resetCurrent);
 
@@ -2286,10 +2488,17 @@
         if (event.target === overlay) overlay.hidden = true;
       });
     }
+    if (els.fillMenu) {
+      els.fillMenu.addEventListener('click', (event) => {
+        if (event.target === els.fillMenu) closeFillDialog();
+      });
+    }
+    if (els.fillClose) els.fillClose.addEventListener('click', closeFillDialog);
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (els.infoMenu) els.infoMenu.hidden = true;
       if (els.readyMenu) els.readyMenu.hidden = true;
+      if (els.fillMenu && !els.fillMenu.hidden) closeFillDialog();
     });
     if (els.backButton) {
       els.backButton.addEventListener('click', () => {

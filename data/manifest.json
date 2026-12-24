@@ -1,6 +1,6 @@
 {
   "schema": "befehlsblock-manifest/1",
-  "generatedAt": "2026-12-24T17:22:58.609Z",
+  "generatedAt": "2026-12-24T17:42:17.277Z",
   "resolution": {
     "java": {
       "latestStableFromManifest": "26.4.1",
@@ -222,9 +222,9 @@
   "output": {
     "dataFile": "data/command-data.json",
     "dataBytes": 1568293,
-    "dataSha256": "e56b63473bdae956a2156c89d504f429e65254c80c59578302c2647f3c8b5deb",
+    "dataSha256": "146278dce4bf6fa7e0346a178e38355d54849d14c2a627aa41f3f72b6f9a197d",
     "htmlFile": "index.html",
-    "htmlBytes": 2610554,
-    "embeddedDataSha256": "e56b63473bdae956a2156c89d504f429e65254c80c59578302c2647f3c8b5deb"
+    "htmlBytes": 2620899,
+    "embeddedDataSha256": "146278dce4bf6fa7e0346a178e38355d54849d14c2a627aa41f3f72b6f9a197d"
   }
 }
