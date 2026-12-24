@@ -1,1 +1,1 @@
-placeholder
+window.BB_READY=window.BB_READY||[];window.BB_READY.push(...[{"id":"parachute"}])
