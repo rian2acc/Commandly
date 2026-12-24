@@ -592,6 +592,11 @@ select.input { font-family: var(--sans); font-size: 0.74rem; }
 .fill-actions .btn { min-height: 2.6rem; }
 .fill-actions .btn--primary { flex: 1 1 auto; }
 
+.import-panel { display: grid; gap: 0.7rem; }
+.import-input { width: 100%; min-height: 5.5rem; resize: vertical; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; }
+.import-message { margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--danger); }
+.import-message:empty { display: none; }
+
 .gaps-panel, .ready-panel { display: grid; gap: 0.6rem; }
 .gaps-panel__summary, .ready-panel__summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.7rem; list-style: none; cursor: pointer; }
 .gaps-panel__summary::-webkit-details-marker, .ready-panel__summary::-webkit-details-marker { display: none; }

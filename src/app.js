@@ -57,6 +57,14 @@
     fillClose: byId('fill-close'),
     fillPanel: byId('fill-panel'),
     infoButton: byId('info-button'),
+    importButton: byId('import-button'),
+    importMenu: byId('import-menu'),
+    importClose: byId('import-close'),
+    importInput: byId('import-input'),
+    importMessage: byId('import-message'),
+    importApply: byId('import-apply'),
+    importExpert: byId('import-expert'),
+    importCancel: byId('import-cancel'),
     backButton: byId('back-button'),
     previewToggle: byId('preview-toggle'),
     previewReopen: byId('preview-reopen'),
@@ -445,6 +453,8 @@
   }
 
   const JAVA_ARG_SPAN = { block_pos: 3, vec3: 3, vec2: 2, column_pos: 2, rotation: 2 };
+  // Argumente, die den Rest der Zeile übernehmen, zum Beispiel Nachrichtentexte mit Leerzeichen.
+  const JAVA_GREEDY_TYPES = new Set(['message', 'greedy_string']);
   const BEDROCK_ARG_SPAN = { POSITION_FLOAT: 3, POSITION: 3 };
   const BEDROCK_GREEDY_TYPES = new Set(['EXECUTECHAINEDOPTION_0', 'MESSAGE_ROOT', 'RAWTEXT']);
 
@@ -1416,7 +1426,7 @@
     { label: 'Execute-Say', command: '/execute as @a run say Hallo' },
     { label: 'Effekt', command: '/effect give @s minecraft:speed 30 1' },
     { label: 'Bossbar', command: '/bossbar add example "Boss"' },
-    { label: 'Gamerule', command: '/gamerule keepInventory true' },
+    { label: 'Gamerule', command: '/gamerule keep_inventory true' },
     { label: 'Summon', command: '/summon minecraft:zombie ~ ~ ~' },
   ];
   const BEDROCK_TEMPLATES = [
@@ -1465,13 +1475,13 @@
 
   function saveFavorite(text) {
     const value = String(text || '').trim();
-    if (!value) return;
+    if (!value) return false;
     const key = `bb:favorites:${state.edition}`;
     const list = readStorageList(key);
-    if (!list.includes(value)) {
-      list.unshift(value);
-      writeStorageList(key, list.slice(0, 50));
-    }
+    if (list.includes(value)) return false;
+    list.unshift(value);
+    writeStorageList(key, list.slice(0, 50));
+    return true;
   }
 
   function removeFavorite(text) {
@@ -1481,12 +1491,74 @@
     renderPreview();
   }
 
-  function applyCommandText(text) {
+  function applyCommandText(text, feedback, isError) {
     const value = String(text || '').trim();
     if (!value) return;
+    const details = els.expertInput ? els.expertInput.closest('details') : null;
+    if (details) details.open = true;
     els.expertInput.value = value;
     els.expertInput.dispatchEvent(new Event('input', { bubbles: true }));
-    setCopyFeedback('Befehl in den Expertenmodus übernommen.');
+    setCopyFeedback(feedback || 'Befehl in den Expertenmodus übernommen.', !!isError);
+  }
+
+  function setImportMessage(message) {
+    if (!els.importMessage) return;
+    els.importMessage.textContent = message || '';
+    els.importMessage.className = message ? 'import-message import-message--error' : 'import-message';
+  }
+
+  function openImportMenu() {
+    if (!els.importMenu) return;
+    if (els.infoMenu) els.infoMenu.hidden = true;
+    if (els.readyMenu) els.readyMenu.hidden = true;
+    if (els.fillMenu && !els.fillMenu.hidden) closeFillDialog();
+    setImportMessage('');
+    if (els.importInput) els.importInput.value = '';
+    els.importMenu.hidden = false;
+    if (els.importInput) {
+      els.importInput.focus();
+      if (typeof els.importInput.setSelectionRange === 'function') {
+        try {
+          els.importInput.setSelectionRange(0, 0);
+        } catch (error) {
+          // Manche Browser erlauben keine Auswahl im Textfeld; nicht kritisch.
+        }
+      }
+    }
+  }
+
+  function closeImportMenu() {
+    if (els.importMenu) els.importMenu.hidden = true;
+    setImportMessage('');
+  }
+
+  function applyImportDialog() {
+    const text = els.importInput ? els.importInput.value : '';
+    if (!String(text || '').trim()) {
+      setImportMessage('Bitte einen Befehl einfügen.');
+      return;
+    }
+    const result = importCommandToForm(text);
+    if (!result.ok) {
+      setImportMessage(result.message);
+      return;
+    }
+    closeImportMenu();
+    setCopyFeedback(
+      result.switchedEdition
+        ? `Befehl gehört zu ${EDITION_LABEL[result.edition]} – Edition gewechselt und ins Formular übernommen.`
+        : 'Befehl ins Formular übernommen. Sie können die Werte jetzt ändern.'
+    );
+  }
+
+  function importExpertDialog() {
+    const text = els.importInput ? els.importInput.value.trim() : '';
+    if (!text) {
+      setImportMessage('Bitte einen Befehl einfügen.');
+      return;
+    }
+    closeImportMenu();
+    applyCommandText(text);
   }
 
   function renderComfortPanel() {
@@ -1827,7 +1899,7 @@
     </div>`;
   }
 
-  function javaMatchExample(name, tokens) {
+  function javaMatchCommand(name, tokens) {
     const steps = [{ root: true, name }];
     function search(stateValue, pos) {
       if (pos >= tokens.length) return !!stateValue.executable;
@@ -1847,8 +1919,9 @@
           if (search(javaAdvance(stateValue, candidate), pos + 1)) return true;
           steps.pop();
         } else if (candidate.kind === 'argument') {
-          const span = JAVA_ARG_SPAN[candidate.type] || 1;
-          if (pos + span > tokens.length) continue;
+          const greedy = JAVA_GREEDY_TYPES.has(candidate.type);
+          const span = greedy ? tokens.length - pos : JAVA_ARG_SPAN[candidate.type] || 1;
+          if (span < 1 || pos + span > tokens.length) continue;
           steps.push({
             root: false,
             node: candidate,
@@ -1865,7 +1938,7 @@
     return search(javaRootState(name), 0) ? steps : null;
   }
 
-  function bedrockMatchExampleOverload(overload, tokens) {
+  function bedrockMatchOverload(overload, tokens) {
     const params = bedrockParams(overload);
     const found = { v: {}, s: {} };
     function search(index, pos) {
@@ -1931,56 +2004,97 @@
     return search(0, 0);
   }
 
-  function bedrockMatchExample(cmd, tokens) {
+  function bedrockMatchCommand(cmd, tokens) {
     const overloads = cmd.start || [];
     for (let index = 0; index < overloads.length; index += 1) {
-      const match = bedrockMatchExampleOverload(overloads[index], tokens);
+      const match = bedrockMatchOverload(overloads[index], tokens);
       if (match) return { index, overload: overloads[index], ...match };
     }
     return null;
   }
 
-  function loadExample() {
-    const editionId = state.edition;
-    const { name, text } = exampleForCurrent();
-    if (!name || !text) return;
-    const tokens = tokenizeCommandText(text);
-    if (tokens.length > 0 && tokens[0] === name) tokens.shift();
-    let applied = false;
-    if (editionId === 'java') {
-      const steps = javaMatchExample(name, tokens);
-      if (steps) {
-        state.java.steps = steps;
-        state.selected.java = name;
-        state.java.expert = '';
-        applied = true;
-      }
-    } else {
-      const cmd = bedrockCommands.get(name);
-      const match = cmd ? bedrockMatchExample(cmd, tokens) : null;
-      if (match) {
-        state.bedrock.command = name;
-        state.selected.bedrock = name;
-        state.bedrock.overloadIndex = match.index;
-        state.bedrock.data[name] = {};
-        const ovState = bedrockGetOverloadState(name, match.overload.overload);
-        ovState.v = { ...match.v };
-        ovState.s = { ...match.s };
-        state.bedrock.expert = '';
-        applied = true;
+  function resolveImportedCommand(editionId, name) {
+    const map = editionId === 'java' ? javaCommands : bedrockCommands;
+    if (map.has(name)) return name;
+    for (const cmd of map.values()) {
+      if (Array.isArray(cmd.aliases) && cmd.aliases.includes(name)) return cmd.name;
+    }
+    return null;
+  }
+
+  // Liest einen Befehlstext und füllt das Formular der passenden Edition.
+  function importCommandToForm(text) {
+    const raw = String(text || '').trim();
+    if (!raw) return { ok: false, reason: 'empty', message: 'Bitte einen Befehl einfügen.' };
+    const tokens = tokenizeCommandText(raw);
+    if (tokens.length === 0) return { ok: false, reason: 'empty', message: 'Bitte einen Befehl einfügen.' };
+    const commandToken = tokens[0];
+    const currentEdition = state.edition;
+    const otherEdition = currentEdition === 'java' ? 'bedrock' : 'java';
+    let targetEdition = currentEdition;
+    let resolved = resolveImportedCommand(currentEdition, commandToken);
+    if (!resolved) {
+      const otherResolved = resolveImportedCommand(otherEdition, commandToken);
+      if (otherResolved) {
+        targetEdition = otherEdition;
+        resolved = otherResolved;
+      } else {
+        return { ok: false, reason: 'unknown', message: `Der Befehl /${commandToken} ist unbekannt. Bitte die Schreibweise prüfen.` };
       }
     }
-    if (!applied) {
-      state[editionId].expert = text;
-      els.expertInput.value = text;
-      renderPreview();
-      setCopyFeedback('Beispiel konnte nicht ins Formular übernommen werden und wurde in den Expertenmodus eingefügt.', true);
+    const args = tokens.slice(1);
+    if (targetEdition === 'java') {
+      const steps = javaMatchCommand(resolved, args);
+      if (!steps) {
+        return { ok: false, reason: 'syntax', message: `Der Befehl /${commandToken} konnte in ${EDITION_LABEL.java} nicht gelesen werden. Bitte Schreibweise und Werte prüfen.` };
+      }
+      state.selected.java = resolved;
+      state.java.steps = steps;
+      state.java.expert = '';
+      rootPickerQuery = '';
+      applyEdition('java');
+    } else {
+      const cmd = bedrockCommands.get(resolved);
+      const match = cmd ? bedrockMatchCommand(cmd, args) : null;
+      if (!match) {
+        return { ok: false, reason: 'syntax', message: `Der Befehl /${commandToken} konnte in ${EDITION_LABEL.bedrock} nicht gelesen werden. Bitte Schreibweise und Werte prüfen.` };
+      }
+      state.selected.bedrock = resolved;
+      state.bedrock.command = resolved;
+      state.bedrock.overloadIndex = match.index;
+      state.bedrock.data[resolved] = {};
+      const ovState = bedrockGetOverloadState(resolved, match.overload.overload);
+      ovState.v = { ...match.v };
+      ovState.s = { ...match.s };
+      state.bedrock.expert = '';
+      applyEdition('bedrock');
+    }
+    revealEditorAfterSelection();
+    return { ok: true, edition: targetEdition, command: resolved, switchedEdition: targetEdition !== currentEdition };
+  }
+
+  function useSavedCommand(text) {
+    const result = importCommandToForm(text);
+    if (result.ok) {
+      setCopyFeedback(
+        result.switchedEdition
+          ? `Befehl gehört zu ${EDITION_LABEL[result.edition]} – Edition gewechselt und ins Formular übernommen.`
+          : 'Befehl ins Formular übernommen. Sie können die Werte jetzt ändern.'
+      );
       return;
     }
-    els.expertInput.value = '';
-    renderEditor();
-    renderPreview();
-    setCopyFeedback('Beispiel geladen. Sie können die Werte jetzt ändern.');
+    applyCommandText(text, 'Der Befehl konnte nicht ins Formular gelesen werden und steht im Expertenmodus.');
+  }
+
+  function loadExample() {
+    const { name, text } = exampleForCurrent();
+    if (!name || !text) return;
+    const result = importCommandToForm(text);
+    if (result.ok) {
+      setCopyFeedback('Beispiel geladen. Sie können die Werte jetzt ändern.');
+      return;
+    }
+    applyCommandText(text, 'Beispiel konnte nicht ins Formular übernommen werden und wurde in den Expertenmodus eingefügt.', true);
   }
 
   /* ------------------------------------------------------------------ */
@@ -2815,7 +2929,7 @@
 
     const useBtn = target.closest('[data-comfort-use]');
     if (useBtn) {
-      applyCommandText(useBtn.dataset.comfortUse);
+      useSavedCommand(useBtn.dataset.comfortUse);
       return;
     }
     const removeBtn = target.closest('[data-comfort-remove]');
@@ -2824,11 +2938,16 @@
       return;
     }
     if (target.closest('[data-action="save-favorite"]')) {
-      const text = els.expertInput.value.trim() || (state.edition === 'java' ? computeModel(false).text : computeModel(false).text);
-      saveFavorite(text);
-      setCopyFeedback('Als Favorit gespeichert.');
+      const model = computeModel(false);
+      const text = String(model.copyText || '').trim();
+      if (!model.canCopy || !text) {
+        setCopyFeedback('Der Befehl ist noch nicht vollständig. Bitte zuerst alle Pflichtwerte ausfüllen.', true);
+        return;
+      }
+      const saved = saveFavorite(text);
       renderEditor();
       renderPreview();
+      setCopyFeedback(saved ? 'Als Favorit gespeichert.' : 'Der Befehl steht schon in den Favoriten.');
       return;
     }
     if (target.closest('[data-action="clear-history"]')) {
@@ -3010,11 +3129,15 @@
     renderEditor();
     renderPreview();
 
+    revealEditorAfterSelection();
+  }
+
+  function revealEditorAfterSelection() {
     if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches) {
       document.body.classList.add('view-generator');
       setPreviewClosed(false);
     } else if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1000px)').matches) {
-      els.editorCard.scrollIntoView({ block: 'start' });
+      if (els.editorCard && typeof els.editorCard.scrollIntoView === 'function') els.editorCard.scrollIntoView({ block: 'start' });
     }
   }
 
@@ -3117,6 +3240,7 @@
       els.readyButton.addEventListener('click', () => {
         if (els.readyMenu) els.readyMenu.hidden = false;
         if (els.infoMenu) els.infoMenu.hidden = true;
+        if (els.importMenu) els.importMenu.hidden = true;
         if (els.readyPanel) els.readyPanel.open = true;
       });
     }
@@ -3158,11 +3282,31 @@
       els.infoButton.addEventListener('click', () => {
         if (els.infoMenu) els.infoMenu.hidden = false;
         if (els.readyMenu) els.readyMenu.hidden = true;
+        if (els.importMenu) els.importMenu.hidden = true;
       });
     }
     if (els.infoClose) {
       els.infoClose.addEventListener('click', () => {
         if (els.infoMenu) els.infoMenu.hidden = true;
+      });
+    }
+    if (els.importButton) els.importButton.addEventListener('click', openImportMenu);
+    if (els.importClose) els.importClose.addEventListener('click', closeImportMenu);
+    if (els.importCancel) els.importCancel.addEventListener('click', closeImportMenu);
+    if (els.importApply) els.importApply.addEventListener('click', applyImportDialog);
+    if (els.importExpert) els.importExpert.addEventListener('click', importExpertDialog);
+    if (els.importInput) {
+      els.importInput.addEventListener('input', () => setImportMessage(''));
+      els.importInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          applyImportDialog();
+        }
+      });
+    }
+    if (els.importMenu) {
+      els.importMenu.addEventListener('click', (event) => {
+        if (event.target === els.importMenu) closeImportMenu();
       });
     }
     for (const overlay of [els.infoMenu, els.readyMenu]) {
@@ -3181,6 +3325,7 @@
       if (event.key !== 'Escape') return;
       if (els.infoMenu) els.infoMenu.hidden = true;
       if (els.readyMenu) els.readyMenu.hidden = true;
+      if (els.importMenu && !els.importMenu.hidden) closeImportMenu();
       if (els.fillMenu && !els.fillMenu.hidden) closeFillDialog();
     });
     if (els.previewToggle) {

@@ -34,6 +34,7 @@
       <div class="edition-switch" id="edition-switch" role="group" aria-label="Edition wählen"></div>
 
       <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="import-button" title="Vorhandenen Befehl einlesen und ins Formular übernehmen">Befehl einlesen</button>
         <button type="button" class="btn btn--ghost btn--small" id="ready-button" title="Fertige Ein-Befehl-Erstellungen öffnen">Fertige Befehle <span class="count" id="ready-count">0</span></button>
         <button type="button" class="btn btn--ghost btn--small" id="info-button" title="Hilfe und Info öffnen">Hilfe</button>
       </div>
@@ -49,13 +50,13 @@
       <section class="info-help" id="info-help" aria-labelledby="info-help-title">
         <h2 class="info-help__title" id="info-help-title">So funktioniert Befehlsblock</h2>
         <ol class="info-help__steps">
-          <li><strong>Befehl wählen.</strong> Suche nach Name, Alias, Beschreibung oder Kategorie. Oben schalten Sie zwischen Java und Bedrock um.</li>
+          <li><strong>Befehl wählen oder einlesen.</strong> Suche nach Name, Alias, Beschreibung oder Kategorie. Oben schalten Sie zwischen Java und Bedrock um. Mit „Befehl einlesen“ übernehmen Sie einen fertigen Befehl aus Chat, Wiki oder Video direkt ins Formular.</li>
           <li><strong>Werte ausfüllen.</strong> Jedes Feld zeigt eine kurze Erklärung. Wo es eine Werteliste gibt, wählen Sie daraus oder tippen einen eigenen Wert. Mit „Beispiel laden“ füllt sich das Formular mit einem typischen Befehl, den Sie danach ändern.</li>
           <li><strong>Prüfen und kopieren.</strong> Die Vorschau zeigt den fertigen Befehl. „Vollständig“ heißt: alle Pflichtwerte sind da und die Zahlen passen. Fehlt ein Wert, klicken Sie in der Vorschau auf den Platzhalter und füllen ihn im Fenster aus. Mit „Befehl kopieren“ landet der Befehl in der Zwischenablage.</li>
         </ol>
         <ul class="info-help__notes">
           <li><strong>Expertenmodus:</strong> Eigener Text überschreibt das Formular und wird nicht geprüft.</li>
-          <li><strong>Favoriten, Verlauf und Vorlagen:</strong> Gespeicherte Befehle werden in den Expertenmodus übernommen.</li>
+          <li><strong>Favoriten, Verlauf und Vorlagen:</strong> Ein Klick übernimmt den Befehl ins Formular. Lässt sich ein Befehl nicht ins Formular lesen, öffnet er im Expertenmodus.</li>
           <li><strong>Offline:</strong> Alles läuft in einer HTML-Datei ohne Netzwerk. Es werden keine Daten übertragen.</li>
         </ul>
       </section>
@@ -99,6 +100,27 @@
           <div class="ready-list" id="ready-list"></div>
         </details>
       </section>
+    </div>
+  </div>
+
+  <div class="overlay overlay--fill" id="import-menu" hidden>
+    <div class="overlay__panel" role="dialog" aria-modal="true" aria-labelledby="import-title">
+      <div class="overlay__bar">
+        <span class="overlay__label">Befehl einlesen</span>
+        <button type="button" class="btn btn--small btn--ghost" id="import-close">Schließen</button>
+      </div>
+      <div class="import-panel">
+        <h3 class="fill-title" id="import-title">Vorhandenen Befehl ins Formular übernehmen</h3>
+        <p class="fill-help">Fügen Sie einen Befehl ein, zum Beispiel <code>/give @s diamond_sword 1</code>. Befehlsblock liest ihn mit den eingebetteten Daten und füllt das Formular. Danach können Sie die Werte ändern. Befehle ohne passendes Formular landen im Expertenmodus.</p>
+        <label class="visually-hidden" for="import-input">Befehl</label>
+        <textarea class="input import-input" id="import-input" rows="3" spellcheck="false" autocomplete="off" placeholder="/give @s diamond_sword 1"></textarea>
+        <p class="import-message" id="import-message" role="status" aria-live="polite"></p>
+        <div class="fill-actions">
+          <button type="button" class="btn btn--primary" id="import-apply">Ins Formular übernehmen</button>
+          <button type="button" class="btn btn--ghost" id="import-expert">In Expertenmodus</button>
+          <button type="button" class="btn btn--ghost" id="import-cancel">Abbrechen</button>
+        </div>
+      </div>
     </div>
   </div>
 
