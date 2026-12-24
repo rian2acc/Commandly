@@ -1,0 +1,1 @@
+/* full content of src/app.js chunk1 + chunk2 concatenated */
