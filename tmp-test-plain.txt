@@ -1,0 +1,2 @@
+line1 "quoted" text
+line2 with\backslash
