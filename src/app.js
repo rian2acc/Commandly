@@ -243,7 +243,855 @@
               <span class="cmd-item__name">/${esc(cmd.name)}</span>
               ${aliases ? `<span class="cmd-item__alias">${aliases}</span>` : ''}
             </span>
-            <span class="cmjoin('')
+            <span class="cmd-item__desc">${esc(entry ? entry.d : '')}</span>
+          </button>`;
+        })
+        .join('');
+    }
+
+    const filtered = state.search.trim() !== '' || state.category !== 'all';
+    const ed = editionData(state.edition);
+    els.commandCount.textContent = filtered
+      ? `${fmt(list.length)} von ${fmt(allCount)} Befehlen · ${EDITION_LABEL[state.edition]} ${ed.version}`
+      : `${fmt(allCount)} Befehle · ${EDITION_LABEL[state.edition]} ${ed.version}`;
+  }
+
+  function syncCommandListSelection() {
+    els.commandList.querySelectorAll('.cmd-item').forEach((btn) => {
+      btn.setAttribute('aria-current', String(btn.dataset.command === state.selected[state.edition]));
+    });
+  }
+
+  function renderCommandHead() {
+    const editionId = state.edition;
+    const name = state.selected[editionId];
+    const entry = catalogEntry(editionId, name);
+    const ed = editionData(editionId);
+    const cmd = editionId === 'java' ? javaCommands.get(name) : bedrockCommands.get(name);
+    const categoryMeta = entry ? catalogCategories[entry.c] : null;
+    const tags = [];
+
+    if (categoryMeta) tags.push(`<span class="meta-tag meta-tag--accent">${esc(categoryMeta.label)}</span>`);
+    if (editionId === 'java') {
+      tags.push(`<span class="meta-tag">${esc(EDITION_LABEL.java)} ${esc(ed.version)}</span>`);
+      if (cmd && cmd.redirect) tags.push(`<span class="meta-tag">Kurzform für /${esc(cmd.redirect)}</span>`);
+      if (cmd && cmd.level) {
+        tags.push(`<span class="meta-tag" title="Mindestberechtigung laut Quelle">Berechtigung: ${esc(cmd.level)}</span>`);
+      } else {
+        tags.push('<span class="meta-tag">Ohne Mindestberechtigung</span>');
+      }
+    } else {
+      tags.push(`<span class="meta-tag">${esc(EDITION_LABEL.bedrock)} ${esc(ed.version)}</span>`);
+      if (cmd && Array.isArray(cmd.aliases) && cmd.aliases.length) {
+        tags.push(`<span class="meta-tag">Aliasse: ${cmd.aliases.map((alias) => '/' + esc(alias)).join(', ')}</span>`);
+      }
+      if (cmd && typeof cmd.permissionLevel === 'number') {
+        tags.push(`<span class="meta-tag" title="Berechtigungsstufe laut Quelle">Berechtigungsstufe: ${esc(String(cmd.permissionLevel))}</span>`);
+      }
+      if (cmd && typeof cmd.requiresCheats === 'boolean') {
+        tags.push(`<span class="meta-tag">${cmd.requiresCheats ? 'Cheats erforderlich' : 'Ohne Cheats'}</span>`);
+      }
+    }
+
+    els.commandHead.innerHTML = `
+      <div class="command-head__title"><h1 class="command-head__name">/${esc(name)}</h1></div>
+      <p class="command-head__desc">${esc(entry ? entry.d : '')}</p>
+      <div class="command-head__meta">${tags.join('')}</div>`;
+  }
+
+  function renderGaps() {
+    const open = gaps.filter((gap) => gap.status === 'offen').length;
+    if (els.gapsCount) els.gapsCount.textContent = String(open);
+    if (els.gapsMeta) els.gapsMeta.textContent = `${open} offen · ${gaps.length} Einträge · Phase 3`;
+    if (!els.gapsGrid) return;
+    els.gapsGrid.innerHTML = gaps
+      .map(
+        (gap) => `<article class="gap-card" id="gap-${esc(gap.id)}">
+          <h3 class="gap-card__title">${esc(gap.title)}</h3>
+          <div class="gap-card__meta">
+            <span class="meta-tag">${esc(gap.area)}</span>
+            <span class="meta-tag">Edition: ${esc(GAP_EDITION_LABEL[gap.edition] || gap.edition)}</span>
+            <span class="meta-tag meta-tag--open">Phase ${esc(gap.phase)} · ${esc(gap.status)}</span>
+          </div>
+          <p class="gap-card__detail">${esc(gap.detail)}</p>
+        </article>`,
+      )
+      .join('');
+  }
+
+  function renderReadyList() {
+    const list = readyCommands;
+    if (els.readyCount) els.readyCount.textContent = String(list.length);
+    if (els.readyMeta) els.readyMeta.textContent = `${list.length} Erstellungen · nur Java Edition`;
+    if (!els.readyList) return;
+    if (list.length === 0) {
+      els.readyList.innerHTML = '<p class="ready-empty">Keine fertigen Erstellungen eingebettet.</p>';
+      return;
+    }
+    els.readyList.innerHTML = list
+      .map((entry) => {
+        const versions = entry.versions || [];
+        const idx = readyVersionIndex.has(entry.id) ? readyVersionIndex.get(entry.id) : 0;
+        const safeIdx = Math.min(Math.max(idx, 0), Math.max(versions.length - 1, 0));
+        const options = versions
+          .map((v, i) => `<option value="${i}"${i === safeIdx ? ' selected' : ''}>${esc(v.label)}</option>`)
+          .join('');
+        const expanded = readyExpanded.has(entry.id);
+        const selectedVersion = versions[safeIdx];
+        const code = expanded && selectedVersion ? `<pre class="ready-code" data-ready-code="${esc(entry.id)}">${esc(selectedVersion.command)}</pre>` : '';
+        const stop = entry.stop ? `<p class="ready-stop"><strong>Stoppen:</strong> <code>${esc(entry.stop)}</code></p>` : '';
+        return `<article class="ready-card" id="ready-${esc(entry.id)}">
+          <h3 class="ready-card__title">${esc(entry.title)}</h3>
+          <p class="ready-card__desc">${esc(entry.description)}</p>
+          <div class="ready-card__controls">
+            <label class="ready-card__label">Version <select class="input input--small" data-ready-version="${esc(entry.id)}">${options}</select></label>
+            <button type="button" class="btn btn--small" data-ready-copy="${esc(entry.id)}">Kopieren</button>
+            <button type="button" class="btn btn--small btn--ghost" data-ready-toggle="${esc(entry.id)}">${expanded ? 'Verbergen' : 'Befehl anzeigen'}</button>
+          </div>
+          ${code}
+          ${stop}
+        </article>`;
+      })
+      .join('');
+  }
+
+  function renderFooter() {
+    const sourceCount = (java.sources ? java.sources.length : 0) + (bedrock.sources ? bedrock.sources.length : 0);
+    const open = gaps.filter((gap) => gap.status === 'offen').length;
+    els.footer.innerHTML = `
+      <p><strong>Befehlsblock</strong> · Daten: Java ${esc(java.version)} (misode/mcmeta) und Bedrock ${esc(bedrock.version)} (Mojang/bedrock-samples) · Build vom ${esc(formatDate(data.generatedAt))} · ${fmt(sourceCount)} Quellen</p>
+      <p>Offline-Datei ohne Netzwerkzugriffe · ${fmt(java.stats.commands)} Java-Befehle · ${fmt(bedrock.stats.commands)} Bedrock-Befehle · ${fmt(open)} offene Lücken für Phase 3</p>`;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Java: Baum, Schritte, Auto-Fortsetzung                              */
+  /* ------------------------------------------------------------------ */
+
+  function javaResolveRedirects(executable, redirect, candidates) {
+    let cur = { executable, redirect, candidates };
+    let guard = 0;
+    while (cur.redirect && cur.redirect !== '@root') {
+      if (guard > 12) {
+        cur = { executable: cur.executable, redirect: null, candidates: [] };
+        break;
+      }
+      guard += 1;
+      const target = javaCommands.get(cur.redirect);
+      if (!target) {
+        cur = { executable: cur.executable, redirect: null, candidates: [] };
+        break;
+      }
+      cur = {
+        executable: cur.executable || !!target.executable,
+        redirect: target.redirect || null,
+        candidates: (target.start || []).slice(),
+      };
+    }
+    return cur;
+  }
+
+  function javaRootState(name) {
+    const cmd = javaCommands.get(name);
+    if (!cmd) return { executable: false, redirect: null, candidates: [] };
+    return javaResolveRedirects(!!cmd.executable, cmd.redirect || null, (cmd.start || []).slice());
+  }
+
+  function javaAdvance(stateValue, node) {
+    return javaResolveRedirects(!!node.executable, node.redirect || null, (node.children || []).slice());
+  }
+
+  function javaFramesFromSteps(steps) {
+    const frames = [];
+    let current = null;
+    for (let index = 0; index < steps.length; index += 1) {
+      const step = steps[index];
+      if (step.root) {
+        current = { rootName: step.name, rootIndex: index, entries: [] };
+        frames.push(current);
+      } else if (current) {
+        current.entries.push({ step, index });
+      }
+    }
+    return frames;
+  }
+
+  function javaFrameState(frame) {
+    let st = javaRootState(frame.rootName);
+    for (const entry of frame.entries) st = javaAdvance(st, entry.step.node);
+    return st;
+  }
+
+  function javaAnalyze() {
+    const steps = state.java.steps;
+    const frames = javaFramesFromSteps(steps).map((frame) => ({ ...frame, state: javaFrameState(frame) }));
+    return { frames, active: frames.length ? frames[frames.length - 1] : null };
+  }
+
+  function javaAutoDescendForActiveFrame(steps) {
+    let rootIndex = -1;
+    for (let index = steps.length - 1; index >= 0; index -= 1) {
+      if (steps[index].root) {
+        rootIndex = index;
+        break;
+      }
+    }
+    if (rootIndex < 0) return;
+    let st = javaRootState(steps[rootIndex].name);
+    for (let index = rootIndex + 1; index < steps.length; index += 1) {
+      st = javaAdvance(st, steps[index].node);
+    }
+    let guard = 0;
+    while (!st.executable && st.redirect !== '@root' && st.candidates.length === 1 && guard < 64) {
+      guard += 1;
+      const next = st.candidates[0];
+      steps.push({ root: false, node: next, value: '', auto: true, optional: false });
+      st = javaAdvance(st, next);
+    }
+  }
+
+  function findJavaUndoIndex(steps) {
+    for (let index = steps.length - 1; index >= 0; index -= 1) {
+      const step = steps[index];
+      if (step.root ? index > 0 : !step.auto) return index;
+    }
+    return -1;
+  }
+
+  function javaUndo() {
+    const index = findJavaUndoIndex(state.java.steps);
+    if (index < 0) return;
+    state.java.steps = state.java.steps.slice(0, index);
+    javaAutoDescendForActiveFrame(state.java.steps);
+    renderEditor();
+    renderPreview();
+  }
+
+  function javaTruncate(index) {
+    if (index <= 0 || index >= state.java.steps.length) return;
+    state.java.steps = state.java.steps.slice(0, index);
+    javaAutoDescendForActiveFrame(state.java.steps);
+    renderEditor();
+    renderPreview();
+  }
+
+  function chooseJavaCandidate(index) {
+    const node = currentChoices[index];
+    if (!node) return;
+    const analysis = javaAnalyze();
+    const st = analysis.active ? analysis.active.state : null;
+    if (!st || !st.candidates.includes(node)) return;
+    const optional = !!st.executable;
+    const startIndex = state.java.steps.length;
+    state.java.steps.push({ root: false, node, value: '', auto: false, optional });
+    javaAutoDescendForActiveFrame(state.java.steps);
+    renderEditor();
+    renderPreview();
+    focusFirstNewJavaArg(startIndex);
+  }
+
+  function chooseJavaRoot(name) {
+    if (!javaCommands.has(name)) return;
+    const startIndex = state.java.steps.length + 1;
+    state.java.steps.push({ root: true, name });
+    rootPickerQuery = '';
+    javaAutoDescendForActiveFrame(state.java.steps);
+    renderEditor();
+    renderPreview();
+    focusFirstNewJavaArg(startIndex);
+  }
+
+  function focusFirstNewJavaArg(fromIndex) {
+    for (let index = fromIndex; index < state.java.steps.length; index += 1) {
+      const step = state.java.steps[index];
+      if (!step.root && step.node.kind === 'argument') {
+        focusJavaField(index);
+        return;
+      }
+    }
+  }
+
+  function focusJavaField(index) {
+    const input = els.editorCard.querySelector(`#field-j-${index}`);
+    if (input && typeof input.focus === 'function') input.focus();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Java: Wertelisten, Hinweise, Prüfung                                */
+  /* ------------------------------------------------------------------ */
+
+  function javaRegistryFor(node) {
+    const props = node.props || {};
+    if (props.registry && ['resource', 'resource_or_tag', 'resource_selector'].includes(node.type)) {
+      if (javaRegistries[props.registry]) return { registry: props.registry, tags: node.type === 'resource_or_tag' };
+    }
+    const mapped = JAVA_REGISTRY_TYPES[node.type];
+    if (mapped && javaRegistries[mapped]) return { registry: mapped, tags: false };
+    return null;
+  }
+
+  function javaValueOptions(node) {
+    const reg = javaRegistryFor(node);
+    if (reg) {
+      const base = javaRegistries[reg.registry] || [];
+      const options = base.map((value) => ({ value }));
+      const tagList = reg.tags ? javaRegistries['tag/' + reg.registry] || [] : [];
+      for (const tag of tagList) options.push({ value: '#' + tag, hint: 'Tag' });
+      if (options.length === 0) return null;
+      return { registry: reg.registry, tags: tagList.length > 0, options };
+    }
+    const list = JAVA_PARSER_VALUES[node.type];
+    if (Array.isArray(list) && list.length) {
+      return { registry: node.type, tags: false, options: list.map((value) => ({ value })) };
+    }
+    return null;
+  }
+
+  function literalSuggestions(node) {
+    const suggestion = node.suggestion;
+    if (suggestion && typeof suggestion === 'object' && suggestion.type === 'literal' && Array.isArray(suggestion.values)) {
+      return suggestion.values.map(String);
+    }
+    return [];
+  }
+
+  function javaFieldMeta(node) {
+    const props = node.props || {};
+    const bits = [];
+    const num = NUMERIC[node.type];
+    if (num) bits.push(num.integer ? 'Prüfung: Ganzzahl' : 'Prüfung: Zahl');
+    if (props.min !== undefined || props.max !== undefined) {
+      const parts = [];
+      if (props.min !== undefined) parts.push(`min. ${props.min}`);
+      if (props.max !== undefined) parts.push(`max. ${props.max}`);
+      bits.push(`Bereich: ${parts.join(', ')}`);
+    }
+    if (props.players_only === true) bits.push('nur Spieler');
+    if (props.single_result === true) bits.push('nur ein Ziel');
+    if (props.multiple === true) bits.push('mehrere Ziele erlaubt');
+    const suggestion = node.suggestion;
+    if (suggestion && typeof suggestion === 'object') {
+      if (suggestion.type === 'literal' && Array.isArray(suggestion.values)) {
+        bits.push(`Vorschläge: ${suggestion.values.join(', ')}`);
+      } else if (suggestion.type) {
+        bits.push(`Vorschlagstyp: ${suggestion.type}`);
+      }
+    } else if (typeof suggestion === 'string') {
+      bits.push(`Vorschlagstyp: ${suggestion}`);
+    }
+    if (!num) bits.push('Freitext');
+    return bits;
+  }
+
+  function toBigIntBound(value, fallback) {
+    if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
+    if (typeof value === 'string' && INT_PATTERN.test(value.trim())) return BigInt(value.trim());
+    return fallback;
+  }
+
+  function rangeMessage(label, minText, maxText, hasMinProp, hasMaxProp) {
+    if (hasMinProp && hasMaxProp) return `${label} muss zwischen ${minText} und ${maxText} liegen.`;
+    if (hasMinProp) return `${label} muss mindestens ${minText} sein.`;
+    if (hasMaxProp) return `${label} darf höchstens ${maxText} sein.`;
+    return `${label} liegt außerhalb des gültigen Bereichs (${minText} bis ${maxText}).`;
+  }
+
+  function validateJavaArgument(node, rawValue) {
+    const value = String(rawValue ?? '').trim();
+    const label = `„${node.token}“`;
+    if (!value) return { status: 'missing', message: `${label} fehlt.` };
+    const spec = NUMERIC[node.type];
+    if (!spec) return { status: 'ok' };
+    const props = node.props || {};
+    const hasMinProp = props.min !== undefined && props.min !== null;
+    const hasMaxProp = props.max !== undefined && props.max !== null;
+    if (spec.integer) {
+      if (!INT_PATTERN.test(value)) return { status: 'invalid', message: `${label} muss eine ganze Zahl sein.` };
+      const min = hasMinProp ? toBigIntBound(props.min, spec.min) : spec.min;
+      const max = hasMaxProp ? toBigIntBound(props.max, spec.max) : spec.max;
+      const number = BigInt(value);
+      if (number < min || number > max) {
+        return { status: 'invalid', message: rangeMessage(label, min.toString(), max.toString(), hasMinProp, hasMaxProp) };
+      }
+      return { status: 'ok' };
+    }
+    if (!FLOAT_PATTERN.test(value)) return { status: 'invalid', message: `${label} muss eine Zahl sein.` };
+    const number = Number(value);
+    if (!Number.isFinite(number)) return { status: 'invalid', message: `${label} muss eine Zahl sein.` };
+    const min = hasMinProp ? Number(props.min) : spec.min;
+    const max = hasMaxProp ? Number(props.max) : spec.max;
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return { status: 'ok' };
+    if (number < min || number > max) {
+      return { status: 'invalid', message: rangeMessage(label, String(min), String(max), hasMinProp, hasMaxProp) };
+    }
+    return { status: 'ok' };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Bedrock: Überladungen, Parameter, Prüfung                           */
+  /* ------------------------------------------------------------------ */
+
+  function bedrockParams(overload) {
+    if (!overload || overload.kind !== 'argument') return [];
+    const params = [];
+    let node = overload;
+    let guard = 0;
+    while (node && node.kind === 'argument' && guard < 64) {
+      guard += 1;
+      params.push(node);
+      node = node.children && node.children[0] ? node.children[0] : null;
+    }
+    return params;
+  }
+
+  function bedrockPattern(overload) {
+    const params = bedrockParams(overload);
+    if (params.length === 0) return 'keine Parameter';
+    return params
+      .map((param) => {
+        const values = param.enum ? bedrockEnums[param.enum] : null;
+        let part;
+        if (Array.isArray(values) && values.length === 1) part = `${param.token}=${values[0]}`;
+        else part = `${param.token}:${param.type}`;
+        return param.optional ? `[${part}]` : part;
+      })
+      .join(' ');
+  }
+
+  function bedrockGetOverloadState(cmdName, overloadId) {
+    const perCommand = state.bedrock.data[cmdName] || (state.bedrock.data[cmdName] = {});
+    const key = String(overloadId);
+    const perOverload = perCommand[key] || (perCommand[key] = { v: {}, s: {} });
+    if (!perOverload.v) perOverload.v = {};
+    if (!perOverload.s) perOverload.s = {};
+    return perOverload;
+  }
+
+  function currentBedrockContext() {
+    const cmd = bedrockCommands.get(state.bedrock.command);
+    if (!cmd) return null;
+    const overloads = cmd.start || [];
+    if (overloads.length === 0) return null;
+    const index = Math.min(Math.max(state.bedrock.overloadIndex, 0), overloads.length - 1);
+    const overload = overloads[index];
+    return {
+      cmd,
+      overload,
+      params: bedrockParams(overload),
+      ovState: bedrockGetOverloadState(cmd.name, overload.overload),
+    };
+  }
+
+  function validateBedrockParam(param, index, ovState) {
+    const label = `„${param.token}“`;
+    const value = String(ovState.v[index] ?? '').trim();
+    if (param.enum) {
+      const values = bedrockEnums[param.enum];
+      if (Array.isArray(values) && values.length === 1) {
+        if (param.optional && !ovState.s[index]) return { status: 'omitted', included: false };
+        return { status: 'ok', included: true, value: values[0], fixed: true };
+      }
+      if (Array.isArray(values) && values.length > 1) {
+        if (!value) {
+          if (param.optional) return { status: 'omitted', included: false };
+          return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${param.token}>` };
+        }
+        if (!values.includes(value)) {
+          return {
+            status: 'invalid',
+            included: true,
+            message: `${label}: Bitte einen Wert aus der Liste wählen.`,
+            tokenText: value,
+          };
+        }
+        return { status: 'ok', included: true, value };
+      }
+    }
+    if (!value) {
+      if (param.optional) return { status: 'omitted', included: false };
+      return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${param.token}>` };
+    }
+    if (param.type === 'INT' && !INT_PATTERN.test(value)) {
+      return { status: 'invalid', included: true, message: `${label} muss eine ganze Zahl sein.`, tokenText: value };
+    }
+    return { status: 'ok', included: true, value };
+  }
+
+  function bedrockEvaluate(cmdName, overload) {
+    const params = bedrockParams(overload);
+    const ovState = bedrockGetOverloadState(cmdName, overload.overload);
+    return params.map((param, index) => ({ index, param, ...validateBedrockParam(param, index, ovState) }));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Editor zeichnen: Java                                               */
+  /* ------------------------------------------------------------------ */
+
+  function renderStepChip(step, index) {
+    const cutButton = (label) =>
+      `<button type="button" class="step-chip__x" data-step-cut="${index}" title="${label}" aria-label="${label}">×</button>`;
+
+    if (step.root) {
+      if (index === 0) return `<span class="step-chip step-chip--root step-chip--fixed">/${esc(step.name)}</span>`;
+      return `<span class="step-chip step-chip--root">/${esc(step.name)}${cutButton('Diesen Befehl und alles danach entfernen')}</span>`;
+    }
+    const node = step.node;
+    if (node.kind === 'literal') {
+      const cls = `step-chip${step.auto ? ' step-chip--auto' : ''}`;
+      const title = step.auto ? 'Pflichtschritt (automatisch ergänzt)' : 'Schlüsselwort';
+      return `<span class="${cls}" title="${title}">${esc(node.token)}${step.auto ? '' : cutButton('Ab hier abschneiden')}</span>`;
+    }
+    const value = String(step.value ?? '').trim();
+    const cls = `step-chip${step.auto ? ' step-chip--auto' : ''}`;
+    const action = step.auto
+      ? `<button type="button" class="step-chip__jump" data-action="chip-focus" data-step-index="${index}" title="Zum Feld springen" aria-label="Zum Feld ${esc(node.token)} springen">→</button>`
+      : cutButton('Ab hier abschneiden');
+    return `<span class="${cls}">${esc(node.token)}<span class="step-chip__eq">=</span><span class="step-chip__val${value ? '' : ' step-chip__val--empty'}" data-chip-val="j-${index}">${value ? esc(value) : 'leer'}</span>${action}</span>`;
+  }
+
+  function renderComboControl({ key, id, value, placeholder, required }) {
+    return `<div class="combo">
+      <input class="input combo__input" id="${id}" type="text" role="combobox" aria-expanded="false" aria-controls="combo-list-${key}" aria-autocomplete="list" autocomplete="off" spellcheck="false" data-combo-input="${key}" value="${esc(value)}" placeholder="${esc(placeholder)}"${required ? ' aria-required="true"' : ''}>
+      <button type="button" class="combo__toggle" tabindex="-1" aria-hidden="true" data-combo-toggle="${key}" title="Werteliste öffnen">▾</button>
+      <div class="combo__list" id="combo-list-${key}" role="listbox" data-combo-list="${key}" data-open="false" aria-label="Werteliste"></div>
+    </div>`;
+  }
+
+  function renderJavaField(step, index) {
+    const node = step.node;
+    const key = `j-${index}`;
+    const id = `field-${key}`;
+    const value = step.value ?? '';
+    const required = !step.optional;
+    const typeBadge = `<span class="field__badge field__badge--type">${esc(node.type)}</span>`;
+    const optionalBadge = step.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
+    let control = '';
+    let metaHtml = '';
+    const combo = javaValueOptions(node);
+
+    if (combo) {
+      comboDefs.set(key, {
+        options: combo.options,
+        mode: 'allow-custom',
+        onChange: (nextValue) => {
+          step.value = nextValue;
+          updateJavaChip(index);
+          renderPreview();
+        },
+      });
+      control = renderComboControl({
+        key,
+        id,
+        value,
+        placeholder: `Wert eingeben oder wählen (${combo.registry})`,
+        required,
+      });
+      const bits = [`Registry: ${combo.registry} (${fmt(combo.options.length)} Einträge)`, 'eigener Wert erlaubt'];
+      if (combo.tags) bits.push('Tags mit #');
+      metaHtml = `<p class="field__meta" id="meta-${key}">${esc(bits.join(' · '))}</p>`;
+    } else {
+      const suggestions = literalSuggestions(node);
+      const listId = suggestions.length ? `dl-${key}` : '';
+      const placeholder = suggestions.length ? 'Wert eingeben oder Vorschlag wählen' : 'Wert eingeben';
+      const listAttr = listId ? ` list="${listId}"` : '';
+      const datalist = listId
+        ? `<datalist id="${listId}">${suggestions.map((entry) => `<option value="${esc(entry)}"></option>`).join('')}</datalist>`
+        : '';
+      control = `<input class="input" id="${id}" type="text" data-java-input="${index}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"${required ? ' aria-required="true"' : ''}${listAttr}>${datalist}`;
+      const bits = javaFieldMeta(node);
+      if (bits.length) metaHtml = `<p class="field__meta" id="meta-${key}">${esc(bits.join(' · '))}</p>`;
+    }
+
+    return `<div class="field" data-field="${key}">
+      <div class="field__label">
+        <label class="field__token" for="${id}">${esc(node.token)}</label>
+        ${typeBadge}${optionalBadge}
+      </div>
+      <div class="field__control">${control}</div>
+      ${metaHtml}
+      <p class="field__error" data-error-for="${key}" hidden></p>
+    </div>`;
+  }
+
+  function updateJavaChip(index) {
+    const step = state.java.steps[index];
+    if (!step) return;
+    const chip = els.editorCard.querySelector(`[data-chip-val="j-${index}"]`);
+    if (!chip) return;
+    const value = String(step.value ?? '').trim();
+    chip.textContent = value || 'leer';
+    chip.classList.toggle('step-chip__val--empty', !value);
+  }
+
+  function renderChoices(title, candidates) {
+    currentChoices = candidates.slice();
+    const items = candidates
+      .map((node, index) => {
+        const isLiteral = node.kind === 'literal';
+        const haystack = norm([node.token, node.type || '', node.props && node.props.registry ? node.props.registry : ''].join(' '));
+        if (isLiteral) {
+          return `<button type="button" class="choice choice--literal" data-choice-index="${index}" data-search="${esc(haystack)}" title="Schlüsselwort">${esc(node.token)}</button>`;
+        }
+        return `<button type="button" class="choice choice--arg" data-choice-index="${index}" data-search="${esc(haystack)}" title="Parameter ${esc(node.token)} (${esc(node.type)})">${esc(node.token)}<span class="choice__type">${esc(node.type)}</span></button>`;
+      })
+      .join('');
+    const filter =
+      candidates.length > 12
+        ? '<input class="input input--small choices__filter" type="search" data-choice-filter placeholder="Auswahl filtern…" aria-label="Auswahl filtern" autocomplete="off" spellcheck="false">'
+        : '';
+    return `<div class="editor-block choices">
+      <div class="choices__head">
+        <h2 class="editor-block__title">${esc(title)}</h2>
+        <span class="choices__count">${candidates.length} ${candidates.length === 1 ? 'Möglichkeit' : 'Möglichkeiten'}</span>
+        ${filter}
+      </div>
+      <div class="choice-list" data-choice-list>${items}<p class="choice-empty" data-choice-empty hidden>Keine Treffer.</p></div>
+    </div>`;
+  }
+
+  function renderRootPicker() {
+    const options = java.commands
+      .slice()
+      .sort(byName)
+      .map((cmd) => {
+        const entry = catalogEntry('java', cmd.name);
+        return `<button type="button" class="root-option" data-root-choice="${esc(cmd.name)}" data-search="${esc(searchHaystack('java', cmd))}">
+          <span class="root-option__name">/${esc(cmd.name)}</span>
+          <span class="root-option__desc">${esc(entry ? entry.d : '')}</span>
+        </button>`;
+      })
+      .join('');
+    return `<div class="editor-block root-picker">
+      <div class="choices__head">
+        <h2 class="editor-block__title">Befehl wählen</h2>
+        <span class="choices__count">${java.commands.length} Befehle</span>
+        <input class="input input--small choices__filter" type="search" data-root-filter placeholder="Befehl filtern…" aria-label="Befehl filtern" autocomplete="off" spellcheck="false" value="${esc(rootPickerQuery)}">
+      </div>
+      <div class="root-list" id="root-list">${options}<p class="choice-empty" data-root-empty hidden>Keine Treffer.</p></div>
+    </div>`;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Spezial-Editoren (Phase 3)                                          */
+  /* ------------------------------------------------------------------ */
+
+  function insertIntoActiveField(value) {
+    let target = lastFieldEl;
+    if (!target || !document.contains(target)) target = document.activeElement;
+    if (!target || !document.contains(target) || !('value' in target)) {
+      target = els.editorCard ? els.editorCard.querySelector('input,textarea,select') : null;
+    }
+    if (!target || !('value' in target)) return false;
+    target.value = value;
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    target.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  function specialEditorShell(title, body) {
+    return `<details class="editor-block special-editor">
+      <summary class="special-editor__summary">${esc(title)}</summary>
+      <div class="special-editor__body">${body}</div>
+    </details>`;
+  }
+
+  function renderSelectorEditor(edition) {
+    const baseOptions = edition === 'java'
+      ? ['@s', '@p', '@a', '@r', '@e', '@n']
+      : ['@s', '@p', '@a', '@r', '@e', '@n', '@initiator'];
+    const base = baseOptions.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    const extraPlaceholder = edition === 'java'
+      ? 'z. B. type=minecraft:zombie,distance=..5,tag=!boss'
+      : 'z. B. type=minecraft:zombie,r=5,tag=!boss';
+    return specialEditorShell('Selektor-Editor', `
+      <div class="special-grid">
+        <label class="special-label">Basis<select class="input" data-sel-base>${base}</select></label>
+        <label class="special-label">Typ (type)<input class="input" data-sel-type placeholder="z. B. minecraft:zombie"></label>
+        <label class="special-label">Name<input class="input" data-sel-name placeholder="Spielername"></label>
+        <label class="special-label">Tag<input class="input" data-sel-tag placeholder="z. B. boss"></label>
+        ${edition === 'java' ? `
+        <label class="special-label">Distanz<input class="input" data-sel-dist placeholder="z. B. ..5 oder 2..5"></label>
+        <label class="special-label">Limit<input class="input" data-sel-limit placeholder="z. B. 3"></label>
+        ` : `
+        <label class="special-label">Radius (r)<input class="input" data-sel-radius placeholder="z. B. 5"></label>
+        <label class="special-label">Anzahl (c)<input class="input" data-sel-count placeholder="z. B. 3"></label>
+        `}
+        <label class="special-label special-label--wide">Zusatzfilter (roh)<input class="input" data-sel-extra placeholder="${esc(extraPlaceholder)}"></label>
+      </div>
+      <div class="special-preview" data-sel-preview></div>
+      <button type="button" class="btn btn--small" data-action="insert-selector">In aktives Feld einfügen</button>
+    `);
+  }
+
+  function renderCoordinateEditor() {
+    return specialEditorShell('Koordinaten-Editor', `
+      <div class="special-grid">
+        <label class="special-label">Modus<select class="input" data-coord-mode>
+          <option value="abs">absolut</option>
+          <option value="rel">relativ (~)</option>
+          <option value="loc">lokal (^)</option>
+        </select></label>
+        <label class="special-label">Dimension<select class="input" data-coord-dim>
+          <option value="3">3D (x y z)</option>
+          <option value="2">2D (x z)</option>
+        </select></label>
+        <label class="special-label">X<input class="input" data-coord-x placeholder="0"></label>
+        <label class="special-label" data-coord-y-wrap>Y<input class="input" data-coord-y placeholder="0"></label>
+        <label class="special-label">Z<input class="input" data-coord-z placeholder="0"></label>
+      </div>
+      <div class="special-preview" data-coord-preview></div>
+      <button type="button" class="btn btn--small" data-action="insert-coordinate">In aktives Feld einfügen</button>
+    `);
+  }
+
+  function renderBlockStateEditor(edition) {
+    const blockList = edition === 'java' ? Object.keys(javaBlocks).sort() : [];
+    const datalist = blockList.length
+      ? `<datalist id="block-list-helper">${blockList.map((b) => `<option value="${esc(b)}"></option>`).join('')}</datalist>`
+      : '';
+    const input = edition === 'java'
+      ? `<input class="input" data-block-id list="block-list-helper" placeholder="z. B. minecraft:stone">${datalist}`
+      : `<input class="input" data-block-id placeholder="z. B. minecraft:stone">`;
+    return specialEditorShell('Blockzustand-Editor', `
+      <div class="special-grid">
+        <label class="special-label special-label--wide">Block${input}</label>
+        <div class="special-block-props" data-block-props></div>
+      </div>
+      <div class="special-preview" data-block-preview></div>
+      <button type="button" class="btn btn--small" data-action="insert-blockstate">In aktives Feld einfügen</button>
+      <p class="field__meta">${edition === 'java' ? 'Eigenschaften werden aus den eingebetteten Blockdaten geladen.' : 'Bedrock: Zustände als [\"zustand\"=\"wert\"] (roh eingeben).'}</p>
+      ${edition === 'bedrock' ? '<label class="special-label special-label--wide">Zustände (roh)<input class="input" data-block-states placeholder=\'["minecraft:cardinal_direction"="east"]\'></label>' : ''}
+    `);
+  }
+
+  function renderTextComponentEditor() {
+    const colors = ['black', 'dark_blue', 'dark_green', 'dark_aqua', 'dark_red', 'dark_purple', 'gold', 'gray', 'dark_gray', 'blue', 'green', 'aqua', 'red', 'light_purple', 'yellow', 'white'];
+    const colorOpts = colors.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    return specialEditorShell('Textkomponenten-Editor', `
+      <div class="special-grid">
+        <label class="special-label special-label--wide">Text<input class="input" data-tc-text placeholder="Text"></label>
+        <label class="special-label">Farbe<select class="input" data-tc-color><option value="">(Standard)</option>${colorOpts}</select></label>
+        <label class="special-label"><input type="checkbox" data-tc-bold> Fett</label>
+        <label class="special-label"><input type="checkbox" data-tc-italic> Kursiv</label>
+        <label class="special-label"><input type="checkbox" data-tc-underlined> Unterstrichen</label>
+        <label class="special-label"><input type="checkbox" data-tc-strikethrough> Durchgestrichen</label>
+        <label class="special-label"><input type="checkbox" data-tc-obfuscated> Verschleiert</label>
+      </div>
+      <div class="special-preview" data-tc-preview></div>
+      <button type="button" class="btn btn--small" data-action="insert-textcomponent">In aktives Feld einfügen</button>
+    `);
+  }
+
+  function renderExecuteChainEditor() {
+    const snippets = [
+      'as @s', 'at @s', 'positioned ~ ~ ~', 'rotated 0 0', 'facing ~ ~ ~', 'align xyz', 'anchored eyes', 'in overworld', 'if entity @s', 'unless entity @s', 'if block ~ ~-1 ~ minecraft:stone',
+    ];
+    const opts = snippets.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    return specialEditorShell('Bedrock /execute-Ketten-Editor', `
+      <div class="special-grid">
+        <label class="special-label special-label--wide">Baustein<select class="input" data-exec-snippet>${opts}</select></label>
+        <button type="button" class="btn btn--small" data-action="exec-add-snippet">Baustein übernehmen</button>
+        <label class="special-label special-label--wide">Kette (roh)<input class="input" data-exec-chain placeholder="z. B. as @s positioned ~ ~ ~"></label>
+      </div>
+      <div class="special-preview" data-exec-preview></div>
+      <button type="button" class="btn btn--small" data-action="insert-execchain">In aktives Feld einfügen</button>
+      <p class="field__meta">Die eigentliche run-Klausel wird vom Formular gesetzt; dieser Editor füllt EXECUTECHAINEDOPTION_0.</p>
+    `);
+  }
+
+  function renderSpecialEditors(edition) {
+    const parts = [renderSelectorEditor(edition), renderCoordinateEditor(), renderBlockStateEditor(edition), renderTextComponentEditor()];
+    if (edition === 'bedrock') parts.push(renderExecuteChainEditor());
+    return `<div class="editor-block"><h2 class="editor-block__title">Spezial-Editoren (Phase 3)</h2><p class="editor-note">Wählen Sie ein Feld aus, bauen Sie einen Wert und fügen Sie ihn ein.</p>${parts.join('')}</div>`;
+  }
+
+  const JAVA_TEMPLATES = [
+    { label: 'Item geben', command: '/give @s minecraft:diamond_sword 1' },
+    { label: 'Gamemode', command: '/gamemode creative @s' },
+    { label: 'Teleport', command: '/teleport @s 0 64 0' },
+    { label: 'Zeit setzen', command: '/time set day' },
+    { label: 'Wetter', command: '/weather clear' },
+    { label: 'Execute-Say', command: '/execute as @a run say Hallo' },
+    { label: 'Effekt', command: '/effect give @s minecraft:speed 30 1' },
+    { label: 'Bossbar', command: '/bossbar add example "Boss"' },
+    { label: 'Gamerule', command: '/gamerule keepInventory true' },
+    { label: 'Summon', command: '/summon minecraft:zombie ~ ~ ~' },
+  ];
+  const BEDROCK_TEMPLATES = [
+    { label: 'Item geben', command: '/give @s diamond_sword 1' },
+    { label: 'Gamemode', command: '/gamemode creative @s' },
+    { label: 'Teleport', command: '/tp @s 0 64 0' },
+    { label: 'Zeit setzen', command: '/time set day' },
+    { label: 'Wetter', command: '/weather clear' },
+    { label: 'Execute-Say', command: '/execute as @a run say Hallo' },
+    { label: 'Effekt', command: '/effect @s speed 30 1' },
+    { label: 'Summon', command: '/summon zombie ~ ~ ~' },
+    { label: 'Gamerule', command: '/gamerule keepinventory true' },
+    { label: 'Clone', command: '/clone 0 0 0 1 1 1 2 2 2' },
+  ];
+
+  function readStorageList(key) {
+    try {
+      const raw = window.localStorage ? window.localStorage.getItem(key) : null;
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      return [];
+    }
+  }
+
+  function writeStorageList(key, value) {
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      // localStorage kann blockiert sein; dann nur im Speicher.
+    }
+  }
+
+  function addToHistory(text) {
+    const value = String(text || '').trim();
+    if (!value) return;
+    const key = `bb:history:${state.edition}`;
+    const list = readStorageList(key).filter((entry) => entry !== value);
+    list.unshift(value);
+    writeStorageList(key, list.slice(0, 20));
+  }
+
+  function loadFavorites() {
+    return readStorageList(`bb:favorites:${state.edition}`);
+  }
+
+  function saveFavorite(text) {
+    const value = String(text || '').trim();
+    if (!value) return;
+    const key = `bb:favorites:${state.edition}`;
+    const list = readStorageList(key);
+    if (!list.includes(value)) {
+      list.unshift(value);
+      writeStorageList(key, list.slice(0, 50));
+    }
+  }
+
+  function removeFavorite(text) {
+    const key = `bb:favorites:${state.edition}`;
+    writeStorageList(key, readStorageList(key).filter((entry) => entry !== text));
+    renderEditor();
+    renderPreview();
+  }
+
+  function applyCommandText(text) {
+    const value = String(text || '').trim();
+    if (!value) return;
+    els.expertInput.value = value;
+    els.expertInput.dispatchEvent(new Event('input', { bubbles: true }));
+    setCopyFeedback('Befehl in den Expertenmodus übernommen.');
+  }
+
+  function renderComfortPanel() {
+    const templates = state.edition === 'java' ? JAVA_TEMPLATES : BEDROCK_TEMPLATES;
+    const favorites = loadFavorites();
+    const history = readStorageList(`bb:history:${state.edition}`);
+    const favHtml = favorites.length
+      ? favorites.map((entry) => `<li class="comfort__item"><button type="button" class="comfort__use" data-comfort-use="${esc(entry)}">${esc(entry)}</button><button type="button" class="comfort__remove" data-comfort-remove="${esc(entry)}" title="Entfernen">×</button></li>`).join('')
       : '<li class="comfort__empty">Noch keine Favoriten.</li>';
     const histHtml = history.length
       ? history.map((entry) => `<li class="comfort__item"><button type="button" class="comfort__use" data-comfort-use="${esc(entry)}">${esc(entry)}</button></li>`).join('')
@@ -1449,851 +2297,3 @@
 
   init();
 })();
-d-item__desc">${esc(entry ? entry.d : '')}</span>
-          </button>`;
-        })
-        .join('');
-    }
-
-    const filtered = state.search.trim() !== '' || state.category !== 'all';
-    const ed = editionData(state.edition);
-    els.commandCount.textContent = filtered
-      ? `${fmt(list.length)} von ${fmt(allCount)} Befehlen · ${EDITION_LABEL[state.edition]} ${ed.version}`
-      : `${fmt(allCount)} Befehle · ${EDITION_LABEL[state.edition]} ${ed.version}`;
-  }
-
-  function syncCommandListSelection() {
-    els.commandList.querySelectorAll('.cmd-item').forEach((btn) => {
-      btn.setAttribute('aria-current', String(btn.dataset.command === state.selected[state.edition]));
-    });
-  }
-
-  function renderCommandHead() {
-    const editionId = state.edition;
-    const name = state.selected[editionId];
-    const entry = catalogEntry(editionId, name);
-    const ed = editionData(editionId);
-    const cmd = editionId === 'java' ? javaCommands.get(name) : bedrockCommands.get(name);
-    const categoryMeta = entry ? catalogCategories[entry.c] : null;
-    const tags = [];
-
-    if (categoryMeta) tags.push(`<span class="meta-tag meta-tag--accent">${esc(categoryMeta.label)}</span>`);
-    if (editionId === 'java') {
-      tags.push(`<span class="meta-tag">${esc(EDITION_LABEL.java)} ${esc(ed.version)}</span>`);
-      if (cmd && cmd.redirect) tags.push(`<span class="meta-tag">Kurzform für /${esc(cmd.redirect)}</span>`);
-      if (cmd && cmd.level) {
-        tags.push(`<span class="meta-tag" title="Mindestberechtigung laut Quelle">Berechtigung: ${esc(cmd.level)}</span>`);
-      } else {
-        tags.push('<span class="meta-tag">Ohne Mindestberechtigung</span>');
-      }
-    } else {
-      tags.push(`<span class="meta-tag">${esc(EDITION_LABEL.bedrock)} ${esc(ed.version)}</span>`);
-      if (cmd && Array.isArray(cmd.aliases) && cmd.aliases.length) {
-        tags.push(`<span class="meta-tag">Aliasse: ${cmd.aliases.map((alias) => '/' + esc(alias)).join(', ')}</span>`);
-      }
-      if (cmd && typeof cmd.permissionLevel === 'number') {
-        tags.push(`<span class="meta-tag" title="Berechtigungsstufe laut Quelle">Berechtigungsstufe: ${esc(String(cmd.permissionLevel))}</span>`);
-      }
-      if (cmd && typeof cmd.requiresCheats === 'boolean') {
-        tags.push(`<span class="meta-tag">${cmd.requiresCheats ? 'Cheats erforderlich' : 'Ohne Cheats'}</span>`);
-      }
-    }
-
-    els.commandHead.innerHTML = `
-      <div class="command-head__title"><h1 class="command-head__name">/${esc(name)}</h1></div>
-      <p class="command-head__desc">${esc(entry ? entry.d : '')}</p>
-      <div class="command-head__meta">${tags.join('')}</div>`;
-  }
-
-  function renderGaps() {
-    const open = gaps.filter((gap) => gap.status === 'offen').length;
-    els.gapsCount.textContent = String(open);
-    els.gapsMeta.textContent = `${open} offen · ${gaps.length} Einträge · Phase 3`;
-    els.gapsGrid.innerHTML = gaps
-      .map(
-        (gap) => `<article class="gap-card" id="gap-${esc(gap.id)}">
-          <h3 class="gap-card__title">${esc(gap.title)}</h3>
-          <div class="gap-card__meta">
-            <span class="meta-tag">${esc(gap.area)}</span>
-            <span class="meta-tag">Edition: ${esc(GAP_EDITION_LABEL[gap.edition] || gap.edition)}</span>
-            <span class="meta-tag meta-tag--open">Phase ${esc(gap.phase)} · ${esc(gap.status)}</span>
-          </div>
-          <p class="gap-card__detail">${esc(gap.detail)}</p>
-        </article>`,
-      )
-      .join('');
-  }
-
-  function renderReadyList() {
-    const list = readyCommands;
-    if (els.readyCount) els.readyCount.textContent = String(list.length);
-    if (els.readyMeta) els.readyMeta.textContent = `${list.length} Erstellungen · nur Java Edition`;
-    if (!els.readyList) return;
-    if (list.length === 0) {
-      els.readyList.innerHTML = '<p class="ready-empty">Keine fertigen Erstellungen eingebettet.</p>';
-      return;
-    }
-    els.readyList.innerHTML = list
-      .map((entry) => {
-        const versions = entry.versions || [];
-        const idx = readyVersionIndex.has(entry.id) ? readyVersionIndex.get(entry.id) : 0;
-        const safeIdx = Math.min(Math.max(idx, 0), Math.max(versions.length - 1, 0));
-        const options = versions
-          .map((v, i) => `<option value="${i}"${i === safeIdx ? ' selected' : ''}>${esc(v.label)}</option>`)
-          .join('');
-        const expanded = readyExpanded.has(entry.id);
-        const selectedVersion = versions[safeIdx];
-        const code = expanded && selectedVersion ? `<pre class="ready-code" data-ready-code="${esc(entry.id)}">${esc(selectedVersion.command)}</pre>` : '';
-        const stop = entry.stop ? `<p class="ready-stop"><strong>Stoppen:</strong> <code>${esc(entry.stop)}</code></p>` : '';
-        return `<article class="ready-card" id="ready-${esc(entry.id)}">
-          <h3 class="ready-card__title">${esc(entry.title)}</h3>
-          <p class="ready-card__desc">${esc(entry.description)}</p>
-          <div class="ready-card__controls">
-            <label class="ready-card__label">Version <select class="input input--small" data-ready-version="${esc(entry.id)}">${options}</select></label>
-            <button type="button" class="btn btn--small" data-ready-copy="${esc(entry.id)}">Kopieren</button>
-            <button type="button" class="btn btn--small btn--ghost" data-ready-toggle="${esc(entry.id)}">${expanded ? 'Verbergen' : 'Befehl anzeigen'}</button>
-          </div>
-          ${code}
-          ${stop}
-        </article>`;
-      })
-      .join('');
-  }
-
-  function renderFooter() {
-    const sourceCount = (java.sources ? java.sources.length : 0) + (bedrock.sources ? bedrock.sources.length : 0);
-    const open = gaps.filter((gap) => gap.status === 'offen').length;
-    els.footer.innerHTML = `
-      <p><strong>Befehlsblock</strong> · Daten: Java ${esc(java.version)} (misode/mcmeta) und Bedrock ${esc(bedrock.version)} (Mojang/bedrock-samples) · Build vom ${esc(formatDate(data.generatedAt))} · ${fmt(sourceCount)} Quellen</p>
-      <p>Offline-Datei ohne Netzwerkzugriffe · ${fmt(java.stats.commands)} Java-Befehle · ${fmt(bedrock.stats.commands)} Bedrock-Befehle · ${fmt(open)} offene Lücken für Phase 3</p>`;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Java: Baum, Schritte, Auto-Fortsetzung                              */
-  /* ------------------------------------------------------------------ */
-
-  function javaResolveRedirects(executable, redirect, candidates) {
-    let cur = { executable, redirect, candidates };
-    let guard = 0;
-    while (cur.redirect && cur.redirect !== '@root') {
-      if (guard > 12) {
-        cur = { executable: cur.executable, redirect: null, candidates: [] };
-        break;
-      }
-      guard += 1;
-      const target = javaCommands.get(cur.redirect);
-      if (!target) {
-        cur = { executable: cur.executable, redirect: null, candidates: [] };
-        break;
-      }
-      cur = {
-        executable: cur.executable || !!target.executable,
-        redirect: target.redirect || null,
-        candidates: (target.start || []).slice(),
-      };
-    }
-    return cur;
-  }
-
-  function javaRootState(name) {
-    const cmd = javaCommands.get(name);
-    if (!cmd) return { executable: false, redirect: null, candidates: [] };
-    return javaResolveRedirects(!!cmd.executable, cmd.redirect || null, (cmd.start || []).slice());
-  }
-
-  function javaAdvance(stateValue, node) {
-    return javaResolveRedirects(!!node.executable, node.redirect || null, (node.children || []).slice());
-  }
-
-  function javaFramesFromSteps(steps) {
-    const frames = [];
-    let current = null;
-    for (let index = 0; index < steps.length; index += 1) {
-      const step = steps[index];
-      if (step.root) {
-        current = { rootName: step.name, rootIndex: index, entries: [] };
-        frames.push(current);
-      } else if (current) {
-        current.entries.push({ step, index });
-      }
-    }
-    return frames;
-  }
-
-  function javaFrameState(frame) {
-    let st = javaRootState(frame.rootName);
-    for (const entry of frame.entries) st = javaAdvance(st, entry.step.node);
-    return st;
-  }
-
-  function javaAnalyze() {
-    const steps = state.java.steps;
-    const frames = javaFramesFromSteps(steps).map((frame) => ({ ...frame, state: javaFrameState(frame) }));
-    return { frames, active: frames.length ? frames[frames.length - 1] : null };
-  }
-
-  function javaAutoDescendForActiveFrame(steps) {
-    let rootIndex = -1;
-    for (let index = steps.length - 1; index >= 0; index -= 1) {
-      if (steps[index].root) {
-        rootIndex = index;
-        break;
-      }
-    }
-    if (rootIndex < 0) return;
-    let st = javaRootState(steps[rootIndex].name);
-    for (let index = rootIndex + 1; index < steps.length; index += 1) {
-      st = javaAdvance(st, steps[index].node);
-    }
-    let guard = 0;
-    while (!st.executable && st.redirect !== '@root' && st.candidates.length === 1 && guard < 64) {
-      guard += 1;
-      const next = st.candidates[0];
-      steps.push({ root: false, node: next, value: '', auto: true, optional: false });
-      st = javaAdvance(st, next);
-    }
-  }
-
-  function findJavaUndoIndex(steps) {
-    for (let index = steps.length - 1; index >= 0; index -= 1) {
-      const step = steps[index];
-      if (step.root ? index > 0 : !step.auto) return index;
-    }
-    return -1;
-  }
-
-  function javaUndo() {
-    const index = findJavaUndoIndex(state.java.steps);
-    if (index < 0) return;
-    state.java.steps = state.java.steps.slice(0, index);
-    javaAutoDescendForActiveFrame(state.java.steps);
-    renderEditor();
-    renderPreview();
-  }
-
-  function javaTruncate(index) {
-    if (index <= 0 || index >= state.java.steps.length) return;
-    state.java.steps = state.java.steps.slice(0, index);
-    javaAutoDescendForActiveFrame(state.java.steps);
-    renderEditor();
-    renderPreview();
-  }
-
-  function chooseJavaCandidate(index) {
-    const node = currentChoices[index];
-    if (!node) return;
-    const analysis = javaAnalyze();
-    const st = analysis.active ? analysis.active.state : null;
-    if (!st || !st.candidates.includes(node)) return;
-    const optional = !!st.executable;
-    const startIndex = state.java.steps.length;
-    state.java.steps.push({ root: false, node, value: '', auto: false, optional });
-    javaAutoDescendForActiveFrame(state.java.steps);
-    renderEditor();
-    renderPreview();
-    focusFirstNewJavaArg(startIndex);
-  }
-
-  function chooseJavaRoot(name) {
-    if (!javaCommands.has(name)) return;
-    const startIndex = state.java.steps.length + 1;
-    state.java.steps.push({ root: true, name });
-    rootPickerQuery = '';
-    javaAutoDescendForActiveFrame(state.java.steps);
-    renderEditor();
-    renderPreview();
-    focusFirstNewJavaArg(startIndex);
-  }
-
-  function focusFirstNewJavaArg(fromIndex) {
-    for (let index = fromIndex; index < state.java.steps.length; index += 1) {
-      const step = state.java.steps[index];
-      if (!step.root && step.node.kind === 'argument') {
-        focusJavaField(index);
-        return;
-      }
-    }
-  }
-
-  function focusJavaField(index) {
-    const input = els.editorCard.querySelector(`#field-j-${index}`);
-    if (input && typeof input.focus === 'function') input.focus();
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Java: Wertelisten, Hinweise, Prüfung                                */
-  /* ------------------------------------------------------------------ */
-
-  function javaRegistryFor(node) {
-    const props = node.props || {};
-    if (props.registry && ['resource', 'resource_or_tag', 'resource_selector'].includes(node.type)) {
-      if (javaRegistries[props.registry]) return { registry: props.registry, tags: node.type === 'resource_or_tag' };
-    }
-    const mapped = JAVA_REGISTRY_TYPES[node.type];
-    if (mapped && javaRegistries[mapped]) return { registry: mapped, tags: false };
-    return null;
-  }
-
-  function javaValueOptions(node) {
-    const reg = javaRegistryFor(node);
-    if (reg) {
-      const base = javaRegistries[reg.registry] || [];
-      const options = base.map((value) => ({ value }));
-      const tagList = reg.tags ? javaRegistries['tag/' + reg.registry] || [] : [];
-      for (const tag of tagList) options.push({ value: '#' + tag, hint: 'Tag' });
-      if (options.length === 0) return null;
-      return { registry: reg.registry, tags: tagList.length > 0, options };
-    }
-    const list = JAVA_PARSER_VALUES[node.type];
-    if (Array.isArray(list) && list.length) {
-      return { registry: node.type, tags: false, options: list.map((value) => ({ value })) };
-    }
-    return null;
-  }
-
-  function literalSuggestions(node) {
-    const suggestion = node.suggestion;
-    if (suggestion && typeof suggestion === 'object' && suggestion.type === 'literal' && Array.isArray(suggestion.values)) {
-      return suggestion.values.map(String);
-    }
-    return [];
-  }
-
-  function javaFieldMeta(node) {
-    const props = node.props || {};
-    const bits = [];
-    const num = NUMERIC[node.type];
-    if (num) bits.push(num.integer ? 'Prüfung: Ganzzahl' : 'Prüfung: Zahl');
-    if (props.min !== undefined || props.max !== undefined) {
-      const parts = [];
-      if (props.min !== undefined) parts.push(`min. ${props.min}`);
-      if (props.max !== undefined) parts.push(`max. ${props.max}`);
-      bits.push(`Bereich: ${parts.join(', ')}`);
-    }
-    if (props.players_only === true) bits.push('nur Spieler');
-    if (props.single_result === true) bits.push('nur ein Ziel');
-    if (props.multiple === true) bits.push('mehrere Ziele erlaubt');
-    const suggestion = node.suggestion;
-    if (suggestion && typeof suggestion === 'object') {
-      if (suggestion.type === 'literal' && Array.isArray(suggestion.values)) {
-        bits.push(`Vorschläge: ${suggestion.values.join(', ')}`);
-      } else if (suggestion.type) {
-        bits.push(`Vorschlagstyp: ${suggestion.type}`);
-      }
-    } else if (typeof suggestion === 'string') {
-      bits.push(`Vorschlagstyp: ${suggestion}`);
-    }
-    if (!num) bits.push('Freitext');
-    return bits;
-  }
-
-  function toBigIntBound(value, fallback) {
-    if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
-    if (typeof value === 'string' && INT_PATTERN.test(value.trim())) return BigInt(value.trim());
-    return fallback;
-  }
-
-  function rangeMessage(label, minText, maxText, hasMinProp, hasMaxProp) {
-    if (hasMinProp && hasMaxProp) return `${label} muss zwischen ${minText} und ${maxText} liegen.`;
-    if (hasMinProp) return `${label} muss mindestens ${minText} sein.`;
-    if (hasMaxProp) return `${label} darf höchstens ${maxText} sein.`;
-    return `${label} liegt außerhalb des gültigen Bereichs (${minText} bis ${maxText}).`;
-  }
-
-  function validateJavaArgument(node, rawValue) {
-    const value = String(rawValue ?? '').trim();
-    const label = `„${node.token}“`;
-    if (!value) return { status: 'missing', message: `${label} fehlt.` };
-    const spec = NUMERIC[node.type];
-    if (!spec) return { status: 'ok' };
-    const props = node.props || {};
-    const hasMinProp = props.min !== undefined && props.min !== null;
-    const hasMaxProp = props.max !== undefined && props.max !== null;
-    if (spec.integer) {
-      if (!INT_PATTERN.test(value)) return { status: 'invalid', message: `${label} muss eine ganze Zahl sein.` };
-      const min = hasMinProp ? toBigIntBound(props.min, spec.min) : spec.min;
-      const max = hasMaxProp ? toBigIntBound(props.max, spec.max) : spec.max;
-      const number = BigInt(value);
-      if (number < min || number > max) {
-        return { status: 'invalid', message: rangeMessage(label, min.toString(), max.toString(), hasMinProp, hasMaxProp) };
-      }
-      return { status: 'ok' };
-    }
-    if (!FLOAT_PATTERN.test(value)) return { status: 'invalid', message: `${label} muss eine Zahl sein.` };
-    const number = Number(value);
-    if (!Number.isFinite(number)) return { status: 'invalid', message: `${label} muss eine Zahl sein.` };
-    const min = hasMinProp ? Number(props.min) : spec.min;
-    const max = hasMaxProp ? Number(props.max) : spec.max;
-    if (!Number.isFinite(min) || !Number.isFinite(max)) return { status: 'ok' };
-    if (number < min || number > max) {
-      return { status: 'invalid', message: rangeMessage(label, String(min), String(max), hasMinProp, hasMaxProp) };
-    }
-    return { status: 'ok' };
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Bedrock: Überladungen, Parameter, Prüfung                           */
-  /* ------------------------------------------------------------------ */
-
-  function bedrockParams(overload) {
-    if (!overload || overload.kind !== 'argument') return [];
-    const params = [];
-    let node = overload;
-    let guard = 0;
-    while (node && node.kind === 'argument' && guard < 64) {
-      guard += 1;
-      params.push(node);
-      node = node.children && node.children[0] ? node.children[0] : null;
-    }
-    return params;
-  }
-
-  function bedrockPattern(overload) {
-    const params = bedrockParams(overload);
-    if (params.length === 0) return 'keine Parameter';
-    return params
-      .map((param) => {
-        const values = param.enum ? bedrockEnums[param.enum] : null;
-        let part;
-        if (Array.isArray(values) && values.length === 1) part = `${param.token}=${values[0]}`;
-        else part = `${param.token}:${param.type}`;
-        return param.optional ? `[${part}]` : part;
-      })
-      .join(' ');
-  }
-
-  function bedrockGetOverloadState(cmdName, overloadId) {
-    const perCommand = state.bedrock.data[cmdName] || (state.bedrock.data[cmdName] = {});
-    const key = String(overloadId);
-    const perOverload = perCommand[key] || (perCommand[key] = { v: {}, s: {} });
-    if (!perOverload.v) perOverload.v = {};
-    if (!perOverload.s) perOverload.s = {};
-    return perOverload;
-  }
-
-  function currentBedrockContext() {
-    const cmd = bedrockCommands.get(state.bedrock.command);
-    if (!cmd) return null;
-    const overloads = cmd.start || [];
-    if (overloads.length === 0) return null;
-    const index = Math.min(Math.max(state.bedrock.overloadIndex, 0), overloads.length - 1);
-    const overload = overloads[index];
-    return {
-      cmd,
-      overload,
-      params: bedrockParams(overload),
-      ovState: bedrockGetOverloadState(cmd.name, overload.overload),
-    };
-  }
-
-  function validateBedrockParam(param, index, ovState) {
-    const label = `„${param.token}“`;
-    const value = String(ovState.v[index] ?? '').trim();
-    if (param.enum) {
-      const values = bedrockEnums[param.enum];
-      if (Array.isArray(values) && values.length === 1) {
-        if (param.optional && !ovState.s[index]) return { status: 'omitted', included: false };
-        return { status: 'ok', included: true, value: values[0], fixed: true };
-      }
-      if (Array.isArray(values) && values.length > 1) {
-        if (!value) {
-          if (param.optional) return { status: 'omitted', included: false };
-          return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${param.token}>` };
-        }
-        if (!values.includes(value)) {
-          return {
-            status: 'invalid',
-            included: true,
-            message: `${label}: Bitte einen Wert aus der Liste wählen.`,
-            tokenText: value,
-          };
-        }
-        return { status: 'ok', included: true, value };
-      }
-    }
-    if (!value) {
-      if (param.optional) return { status: 'omitted', included: false };
-      return { status: 'missing', included: true, message: `${label} fehlt.`, tokenText: `<${param.token}>` };
-    }
-    if (param.type === 'INT' && !INT_PATTERN.test(value)) {
-      return { status: 'invalid', included: true, message: `${label} muss eine ganze Zahl sein.`, tokenText: value };
-    }
-    return { status: 'ok', included: true, value };
-  }
-
-  function bedrockEvaluate(cmdName, overload) {
-    const params = bedrockParams(overload);
-    const ovState = bedrockGetOverloadState(cmdName, overload.overload);
-    return params.map((param, index) => ({ index, param, ...validateBedrockParam(param, index, ovState) }));
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Editor zeichnen: Java                                               */
-  /* ------------------------------------------------------------------ */
-
-  function renderStepChip(step, index) {
-    const cutButton = (label) =>
-      `<button type="button" class="step-chip__x" data-step-cut="${index}" title="${label}" aria-label="${label}">×</button>`;
-
-    if (step.root) {
-      if (index === 0) return `<span class="step-chip step-chip--root step-chip--fixed">/${esc(step.name)}</span>`;
-      return `<span class="step-chip step-chip--root">/${esc(step.name)}${cutButton('Diesen Befehl und alles danach entfernen')}</span>`;
-    }
-    const node = step.node;
-    if (node.kind === 'literal') {
-      const cls = `step-chip${step.auto ? ' step-chip--auto' : ''}`;
-      const title = step.auto ? 'Pflichtschritt (automatisch ergänzt)' : 'Schlüsselwort';
-      return `<span class="${cls}" title="${title}">${esc(node.token)}${step.auto ? '' : cutButton('Ab hier abschneiden')}</span>`;
-    }
-    const value = String(step.value ?? '').trim();
-    const cls = `step-chip${step.auto ? ' step-chip--auto' : ''}`;
-    const action = step.auto
-      ? `<button type="button" class="step-chip__jump" data-action="chip-focus" data-step-index="${index}" title="Zum Feld springen" aria-label="Zum Feld ${esc(node.token)} springen">→</button>`
-      : cutButton('Ab hier abschneiden');
-    return `<span class="${cls}">${esc(node.token)}<span class="step-chip__eq">=</span><span class="step-chip__val${value ? '' : ' step-chip__val--empty'}" data-chip-val="j-${index}">${value ? esc(value) : 'leer'}</span>${action}</span>`;
-  }
-
-  function renderComboControl({ key, id, value, placeholder, required }) {
-    return `<div class="combo">
-      <input class="input combo__input" id="${id}" type="text" role="combobox" aria-expanded="false" aria-controls="combo-list-${key}" aria-autocomplete="list" autocomplete="off" spellcheck="false" data-combo-input="${key}" value="${esc(value)}" placeholder="${esc(placeholder)}"${required ? ' aria-required="true"' : ''}>
-      <button type="button" class="combo__toggle" tabindex="-1" aria-hidden="true" data-combo-toggle="${key}" title="Werteliste öffnen">▾</button>
-      <div class="combo__list" id="combo-list-${key}" role="listbox" data-combo-list="${key}" data-open="false" aria-label="Werteliste"></div>
-    </div>`;
-  }
-
-  function renderJavaField(step, index) {
-    const node = step.node;
-    const key = `j-${index}`;
-    const id = `field-${key}`;
-    const value = step.value ?? '';
-    const required = !step.optional;
-    const typeBadge = `<span class="field__badge field__badge--type">${esc(node.type)}</span>`;
-    const optionalBadge = step.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
-    let control = '';
-    let metaHtml = '';
-    const combo = javaValueOptions(node);
-
-    if (combo) {
-      comboDefs.set(key, {
-        options: combo.options,
-        mode: 'allow-custom',
-        onChange: (nextValue) => {
-          step.value = nextValue;
-          updateJavaChip(index);
-          renderPreview();
-        },
-      });
-      control = renderComboControl({
-        key,
-        id,
-        value,
-        placeholder: `Wert eingeben oder wählen (${combo.registry})`,
-        required,
-      });
-      const bits = [`Registry: ${combo.registry} (${fmt(combo.options.length)} Einträge)`, 'eigener Wert erlaubt'];
-      if (combo.tags) bits.push('Tags mit #');
-      metaHtml = `<p class="field__meta" id="meta-${key}">${esc(bits.join(' · '))}</p>`;
-    } else {
-      const suggestions = literalSuggestions(node);
-      const listId = suggestions.length ? `dl-${key}` : '';
-      const placeholder = suggestions.length ? 'Wert eingeben oder Vorschlag wählen' : 'Wert eingeben';
-      const listAttr = listId ? ` list="${listId}"` : '';
-      const datalist = listId
-        ? `<datalist id="${listId}">${suggestions.map((entry) => `<option value="${esc(entry)}"></option>`).join('')}</datalist>`
-        : '';
-      control = `<input class="input" id="${id}" type="text" data-java-input="${index}" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"${required ? ' aria-required="true"' : ''}${listAttr}>${datalist}`;
-      const bits = javaFieldMeta(node);
-      if (bits.length) metaHtml = `<p class="field__meta" id="meta-${key}">${esc(bits.join(' · '))}</p>`;
-    }
-
-    return `<div class="field" data-field="${key}">
-      <div class="field__label">
-        <label class="field__token" for="${id}">${esc(node.token)}</label>
-        ${typeBadge}${optionalBadge}
-      </div>
-      <div class="field__control">${control}</div>
-      ${metaHtml}
-      <p class="field__error" data-error-for="${key}" hidden></p>
-    </div>`;
-  }
-
-  function updateJavaChip(index) {
-    const step = state.java.steps[index];
-    if (!step) return;
-    const chip = els.editorCard.querySelector(`[data-chip-val="j-${index}"]`);
-    if (!chip) return;
-    const value = String(step.value ?? '').trim();
-    chip.textContent = value || 'leer';
-    chip.classList.toggle('step-chip__val--empty', !value);
-  }
-
-  function renderChoices(title, candidates) {
-    currentChoices = candidates.slice();
-    const items = candidates
-      .map((node, index) => {
-        const isLiteral = node.kind === 'literal';
-        const haystack = norm([node.token, node.type || '', node.props && node.props.registry ? node.props.registry : ''].join(' '));
-        if (isLiteral) {
-          return `<button type="button" class="choice choice--literal" data-choice-index="${index}" data-search="${esc(haystack)}" title="Schlüsselwort">${esc(node.token)}</button>`;
-        }
-        return `<button type="button" class="choice choice--arg" data-choice-index="${index}" data-search="${esc(haystack)}" title="Parameter ${esc(node.token)} (${esc(node.type)})">${esc(node.token)}<span class="choice__type">${esc(node.type)}</span></button>`;
-      })
-      .join('');
-    const filter =
-      candidates.length > 12
-        ? '<input class="input input--small choices__filter" type="search" data-choice-filter placeholder="Auswahl filtern…" aria-label="Auswahl filtern" autocomplete="off" spellcheck="false">'
-        : '';
-    return `<div class="editor-block choices">
-      <div class="choices__head">
-        <h2 class="editor-block__title">${esc(title)}</h2>
-        <span class="choices__count">${candidates.length} ${candidates.length === 1 ? 'Möglichkeit' : 'Möglichkeiten'}</span>
-        ${filter}
-      </div>
-      <div class="choice-list" data-choice-list>${items}<p class="choice-empty" data-choice-empty hidden>Keine Treffer.</p></div>
-    </div>`;
-  }
-
-  function renderRootPicker() {
-    const options = java.commands
-      .slice()
-      .sort(byName)
-      .map((cmd) => {
-        const entry = catalogEntry('java', cmd.name);
-        return `<button type="button" class="root-option" data-root-choice="${esc(cmd.name)}" data-search="${esc(searchHaystack('java', cmd))}">
-          <span class="root-option__name">/${esc(cmd.name)}</span>
-          <span class="root-option__desc">${esc(entry ? entry.d : '')}</span>
-        </button>`;
-      })
-      .join('');
-    return `<div class="editor-block root-picker">
-      <div class="choices__head">
-        <h2 class="editor-block__title">Befehl wählen</h2>
-        <span class="choices__count">${java.commands.length} Befehle</span>
-        <input class="input input--small choices__filter" type="search" data-root-filter placeholder="Befehl filtern…" aria-label="Befehl filtern" autocomplete="off" spellcheck="false" value="${esc(rootPickerQuery)}">
-      </div>
-      <div class="root-list" id="root-list">${options}<p class="choice-empty" data-root-empty hidden>Keine Treffer.</p></div>
-    </div>`;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* Spezial-Editoren (Phase 3)                                          */
-  /* ------------------------------------------------------------------ */
-
-  function insertIntoActiveField(value) {
-    let target = lastFieldEl;
-    if (!target || !document.contains(target)) target = document.activeElement;
-    if (!target || !document.contains(target) || !('value' in target)) {
-      target = els.editorCard ? els.editorCard.querySelector('input,textarea,select') : null;
-    }
-    if (!target || !('value' in target)) return false;
-    target.value = value;
-    target.dispatchEvent(new Event('input', { bubbles: true }));
-    target.dispatchEvent(new Event('change', { bubbles: true }));
-    return true;
-  }
-
-  function specialEditorShell(title, body) {
-    return `<details class="editor-block special-editor">
-      <summary class="special-editor__summary">${esc(title)}</summary>
-      <div class="special-editor__body">${body}</div>
-    </details>`;
-  }
-
-  function renderSelectorEditor(edition) {
-    const baseOptions = edition === 'java'
-      ? ['@s', '@p', '@a', '@r', '@e', '@n']
-      : ['@s', '@p', '@a', '@r', '@e', '@n', '@initiator'];
-    const base = baseOptions.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-    const extraPlaceholder = edition === 'java'
-      ? 'z. B. type=minecraft:zombie,distance=..5,tag=!boss'
-      : 'z. B. type=minecraft:zombie,r=5,tag=!boss';
-    return specialEditorShell('Selektor-Editor', `
-      <div class="special-grid">
-        <label class="special-label">Basis<select class="input" data-sel-base>${base}</select></label>
-        <label class="special-label">Typ (type)<input class="input" data-sel-type placeholder="z. B. minecraft:zombie"></label>
-        <label class="special-label">Name<input class="input" data-sel-name placeholder="Spielername"></label>
-        <label class="special-label">Tag<input class="input" data-sel-tag placeholder="z. B. boss"></label>
-        ${edition === 'java' ? `
-        <label class="special-label">Distanz<input class="input" data-sel-dist placeholder="z. B. ..5 oder 2..5"></label>
-        <label class="special-label">Limit<input class="input" data-sel-limit placeholder="z. B. 3"></label>
-        ` : `
-        <label class="special-label">Radius (r)<input class="input" data-sel-radius placeholder="z. B. 5"></label>
-        <label class="special-label">Anzahl (c)<input class="input" data-sel-count placeholder="z. B. 3"></label>
-        `}
-        <label class="special-label special-label--wide">Zusatzfilter (roh)<input class="input" data-sel-extra placeholder="${esc(extraPlaceholder)}"></label>
-      </div>
-      <div class="special-preview" data-sel-preview></div>
-      <button type="button" class="btn btn--small" data-action="insert-selector">In aktives Feld einfügen</button>
-    `);
-  }
-
-  function renderCoordinateEditor() {
-    return specialEditorShell('Koordinaten-Editor', `
-      <div class="special-grid">
-        <label class="special-label">Modus<select class="input" data-coord-mode>
-          <option value="abs">absolut</option>
-          <option value="rel">relativ (~)</option>
-          <option value="loc">lokal (^)</option>
-        </select></label>
-        <label class="special-label">Dimension<select class="input" data-coord-dim>
-          <option value="3">3D (x y z)</option>
-          <option value="2">2D (x z)</option>
-        </select></label>
-        <label class="special-label">X<input class="input" data-coord-x placeholder="0"></label>
-        <label class="special-label" data-coord-y-wrap>Y<input class="input" data-coord-y placeholder="0"></label>
-        <label class="special-label">Z<input class="input" data-coord-z placeholder="0"></label>
-      </div>
-      <div class="special-preview" data-coord-preview></div>
-      <button type="button" class="btn btn--small" data-action="insert-coordinate">In aktives Feld einfügen</button>
-    `);
-  }
-
-  function renderBlockStateEditor(edition) {
-    const blockList = edition === 'java' ? Object.keys(javaBlocks).sort() : [];
-    const datalist = blockList.length
-      ? `<datalist id="block-list-helper">${blockList.map((b) => `<option value="${esc(b)}"></option>`).join('')}</datalist>`
-      : '';
-    const input = edition === 'java'
-      ? `<input class="input" data-block-id list="block-list-helper" placeholder="z. B. minecraft:stone">${datalist}`
-      : `<input class="input" data-block-id placeholder="z. B. minecraft:stone">`;
-    return specialEditorShell('Blockzustand-Editor', `
-      <div class="special-grid">
-        <label class="special-label special-label--wide">Block${input}</label>
-        <div class="special-block-props" data-block-props></div>
-      </div>
-      <div class="special-preview" data-block-preview></div>
-      <button type="button" class="btn btn--small" data-action="insert-blockstate">In aktives Feld einfügen</button>
-      <p class="field__meta">${edition === 'java' ? 'Eigenschaften werden aus den eingebetteten Blockdaten geladen.' : 'Bedrock: Zustände als [\"zustand\"=\"wert\"] (roh eingeben).'}</p>
-      ${edition === 'bedrock' ? '<label class="special-label special-label--wide">Zustände (roh)<input class="input" data-block-states placeholder=\'["minecraft:cardinal_direction"="east"]\'></label>' : ''}
-    `);
-  }
-
-  function renderTextComponentEditor() {
-    const colors = ['black', 'dark_blue', 'dark_green', 'dark_aqua', 'dark_red', 'dark_purple', 'gold', 'gray', 'dark_gray', 'blue', 'green', 'aqua', 'red', 'light_purple', 'yellow', 'white'];
-    const colorOpts = colors.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-    return specialEditorShell('Textkomponenten-Editor', `
-      <div class="special-grid">
-        <label class="special-label special-label--wide">Text<input class="input" data-tc-text placeholder="Text"></label>
-        <label class="special-label">Farbe<select class="input" data-tc-color><option value="">(Standard)</option>${colorOpts}</select></label>
-        <label class="special-label"><input type="checkbox" data-tc-bold> Fett</label>
-        <label class="special-label"><input type="checkbox" data-tc-italic> Kursiv</label>
-        <label class="special-label"><input type="checkbox" data-tc-underlined> Unterstrichen</label>
-        <label class="special-label"><input type="checkbox" data-tc-strikethrough> Durchgestrichen</label>
-        <label class="special-label"><input type="checkbox" data-tc-obfuscated> Verschleiert</label>
-      </div>
-      <div class="special-preview" data-tc-preview></div>
-      <button type="button" class="btn btn--small" data-action="insert-textcomponent">In aktives Feld einfügen</button>
-    `);
-  }
-
-  function renderExecuteChainEditor() {
-    const snippets = [
-      'as @s', 'at @s', 'positioned ~ ~ ~', 'rotated 0 0', 'facing ~ ~ ~', 'align xyz', 'anchored eyes', 'in overworld', 'if entity @s', 'unless entity @s', 'if block ~ ~-1 ~ minecraft:stone',
-    ];
-    const opts = snippets.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-    return specialEditorShell('Bedrock /execute-Ketten-Editor', `
-      <div class="special-grid">
-        <label class="special-label special-label--wide">Baustein<select class="input" data-exec-snippet>${opts}</select></label>
-        <button type="button" class="btn btn--small" data-action="exec-add-snippet">Baustein übernehmen</button>
-        <label class="special-label special-label--wide">Kette (roh)<input class="input" data-exec-chain placeholder="z. B. as @s positioned ~ ~ ~"></label>
-      </div>
-      <div class="special-preview" data-exec-preview></div>
-      <button type="button" class="btn btn--small" data-action="insert-execchain">In aktives Feld einfügen</button>
-      <p class="field__meta">Die eigentliche run-Klausel wird vom Formular gesetzt; dieser Editor füllt EXECUTECHAINEDOPTION_0.</p>
-    `);
-  }
-
-  function renderSpecialEditors(edition) {
-    const parts = [renderSelectorEditor(edition), renderCoordinateEditor(), renderBlockStateEditor(edition), renderTextComponentEditor()];
-    if (edition === 'bedrock') parts.push(renderExecuteChainEditor());
-    return `<div class="editor-block"><h2 class="editor-block__title">Spezial-Editoren (Phase 3)</h2><p class="editor-note">Wählen Sie ein Feld aus, bauen Sie einen Wert und fügen Sie ihn ein.</p>${parts.join('')}</div>`;
-  }
-
-  const JAVA_TEMPLATES = [
-    { label: 'Item geben', command: '/give @s minecraft:diamond_sword 1' },
-    { label: 'Gamemode', command: '/gamemode creative @s' },
-    { label: 'Teleport', command: '/teleport @s 0 64 0' },
-    { label: 'Zeit setzen', command: '/time set day' },
-    { label: 'Wetter', command: '/weather clear' },
-    { label: 'Execute-Say', command: '/execute as @a run say Hallo' },
-    { label: 'Effekt', command: '/effect give @s minecraft:speed 30 1' },
-    { label: 'Bossbar', command: '/bossbar add example "Boss"' },
-    { label: 'Gamerule', command: '/gamerule keepInventory true' },
-    { label: 'Summon', command: '/summon minecraft:zombie ~ ~ ~' },
-  ];
-  const BEDROCK_TEMPLATES = [
-    { label: 'Item geben', command: '/give @s diamond_sword 1' },
-    { label: 'Gamemode', command: '/gamemode creative @s' },
-    { label: 'Teleport', command: '/tp @s 0 64 0' },
-    { label: 'Zeit setzen', command: '/time set day' },
-    { label: 'Wetter', command: '/weather clear' },
-    { label: 'Execute-Say', command: '/execute as @a run say Hallo' },
-    { label: 'Effekt', command: '/effect @s speed 30 1' },
-    { label: 'Summon', command: '/summon zombie ~ ~ ~' },
-    { label: 'Gamerule', command: '/gamerule keepinventory true' },
-    { label: 'Clone', command: '/clone 0 0 0 1 1 1 2 2 2' },
-  ];
-
-  function readStorageList(key) {
-    try {
-      const raw = window.localStorage ? window.localStorage.getItem(key) : null;
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (error) {
-      return [];
-    }
-  }
-
-  function writeStorageList(key, value) {
-    try {
-      if (window.localStorage) window.localStorage.setItem(key, JSON.stringify(value));
-    } catch (error) {
-      // localStorage kann blockiert sein; dann nur im Speicher.
-    }
-  }
-
-  function addToHistory(text) {
-    const value = String(text || '').trim();
-    if (!value) return;
-    const key = `bb:history:${state.edition}`;
-    const list = readStorageList(key).filter((entry) => entry !== value);
-    list.unshift(value);
-    writeStorageList(key, list.slice(0, 20));
-  }
-
-  function loadFavorites() {
-    return readStorageList(`bb:favorites:${state.edition}`);
-  }
-
-  function saveFavorite(text) {
-    const value = String(text || '').trim();
-    if (!value) return;
-    const key = `bb:favorites:${state.edition}`;
-    const list = readStorageList(key);
-    if (!list.includes(value)) {
-      list.unshift(value);
-      writeStorageList(key, list.slice(0, 50));
-    }
-  }
-
-  function removeFavorite(text) {
-    const key = `bb:favorites:${state.edition}`;
-    writeStorageList(key, readStorageList(key).filter((entry) => entry !== text));
-    renderEditor();
-    renderPreview();
-  }
-
-  function applyCommandText(text) {
-    const value = String(text || '').trim();
-    if (!value) return;
-    els.expertInput.value = value;
-    els.expertInput.dispatchEvent(new Event('input', { bubbles: true }));
-    setCopyFeedback('Befehl in den Expertenmodus übernommen.');
-  }
-
-  function renderComfortPanel() {
-    const templates = state.edition === 'java' ? JAVA_TEMPLATES : BEDROCK_TEMPLATES;
-    const favorites = loadFavorites();
-    const history = readStorageList(`bb:history:${state.edition}`);
-    const favHtml = favorites.length
-      ? favorites.map((entry) => `<li class="comfort__item"><button type="button" class="comfort__use" data-comfort-use="${esc(entry)}">${esc(entry)}</button><button type="button" class="comfort__remove" data-comfort-remove="${esc(entry)}" title="Entfernen">×</button></li>`).

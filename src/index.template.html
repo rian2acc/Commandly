@@ -44,7 +44,20 @@
   <div class="info-menu" id="info-menu" hidden>
     <div class="info-menu__inner">
       <button type="button" class="btn btn--ghost btn--small" id="info-close">Schließen</button>
-      <section class="gaps-section" id="gaps-section" aria-labelledby="gaps-title"></section>
+      <section class="gaps-section" id="gaps-section" aria-labelledby="gaps-title">
+        <details class="gaps-panel" id="gaps-panel" open>
+          <summary class="gaps-panel__summary">
+            <span class="gaps-panel__title" id="gaps-title">Lückenliste für Phase 3</span>
+            <span class="gaps-panel__meta" id="gaps-meta"></span>
+            <span class="gaps-panel__chevron" aria-hidden="true">▾</span>
+          </summary>
+          <p class="gaps-panel__intro">
+            Diese Bereiche sind in Phase 2 bewusst generisch gelöst: betroffene Felder sind Freitext oder eine einfache Auswahl,
+            damit kein Befehl blockiert. Die Liste wird in Phase 3 abgearbeitet und danach aktualisiert.
+          </p>
+          <div class="gaps-grid" id="gaps-grid"></div>
+        </details>
+      </section>
     </div>
   </div>
 
