@@ -35,26 +35,43 @@
 
       <div class="topbar__actions">
         <button type="button" class="btn btn--ghost btn--small" id="ready-button" title="Fertige Ein-Befehl-Erstellungen öffnen">Fertige Befehle <span class="count" id="ready-count">0</span></button>
-        <button type="button" class="btn btn--ghost btn--small" id="info-button" title="Info und Lückenliste öffnen">Info</button>
+        <button type="button" class="btn btn--ghost btn--small" id="info-button" title="Hilfe und Info öffnen">Hilfe</button>
       </div>
     </div>
   </header>
 
   <div class="overlay" id="info-menu" hidden>
-    <div class="overlay__panel" role="dialog" aria-modal="true" aria-label="Info und Lückenliste">
+    <div class="overlay__panel" role="dialog" aria-modal="true" aria-label="Hilfe und Info">
       <div class="overlay__bar">
-        <span class="overlay__label">Info</span>
+        <span class="overlay__label">Hilfe und Info</span>
         <button type="button" class="btn btn--small btn--ghost" id="info-close">Schließen</button>
       </div>
+      <section class="info-help" id="info-help" aria-labelledby="info-help-title">
+        <h2 class="info-help__title" id="info-help-title">So funktioniert Befehlsblock</h2>
+        <ol class="info-help__steps">
+          <li><strong>Befehl wählen.</strong> Suche nach Name, Alias, Beschreibung oder Kategorie. Oben schalten Sie zwischen Java und Bedrock um.</li>
+          <li><strong>Werte ausfüllen.</strong> Jedes Feld zeigt eine kurze Erklärung. Wo es eine Werteliste gibt, wählen Sie daraus oder tippen einen eigenen Wert. Mit „Beispiel laden“ füllt sich das Formular mit einem typischen Befehl, den Sie danach ändern.</li>
+          <li><strong>Prüfen und kopieren.</strong> Die Vorschau zeigt den fertigen Befehl. „Vollständig“ heißt: alle Pflichtwerte sind da und die Zahlen passen. Fehlt ein Wert, klicken Sie in der Vorschau auf den Platzhalter und füllen ihn im Fenster aus. Mit „Befehl kopieren“ landet der Befehl in der Zwischenablage.</li>
+        </ol>
+        <ul class="info-help__notes">
+          <li><strong>Expertenmodus:</strong> Eigener Text überschreibt das Formular und wird nicht geprüft.</li>
+          <li><strong>Favoriten, Verlauf und Vorlagen:</strong> Gespeicherte Befehle werden in den Expertenmodus übernommen.</li>
+          <li><strong>Offline:</strong> Alles läuft in einer HTML-Datei ohne Netzwerk. Es werden keine Daten übertragen.</li>
+        </ul>
+      </section>
+      <section class="info-help" id="info-data-section" aria-labelledby="info-data-title">
+        <h2 class="info-help__title" id="info-data-title">Daten und Versionen</h2>
+        <p class="info-help__text" id="info-versions"></p>
+      </section>
       <section class="gaps-section" id="gaps-section" aria-labelledby="gaps-title">
-        <details class="gaps-panel" id="gaps-panel" open>
+        <details class="gaps-panel" id="gaps-panel">
           <summary class="gaps-panel__summary">
-            <span class="gaps-panel__title" id="gaps-title">Lückenliste für Phase 3</span>
+            <span class="gaps-panel__title" id="gaps-title">Bekannte Lücken</span>
             <span class="gaps-panel__meta" id="gaps-meta"></span>
           </summary>
           <p class="gaps-panel__intro">
-            Diese Bereiche sind in Phase 2 bewusst generisch gelöst: betroffene Felder sind Freitext oder eine einfache Auswahl,
-            damit kein Befehl blockiert. Die Liste wird in Phase 3 abgearbeitet und danach aktualisiert.
+            Manche Werte hängen von Ihrer Welt oder von eigenen Dateien ab, zum Beispiel Scoreboard-Ziele, Teams oder Funktionsnamen.
+            Diese Felder bleiben Freitext, damit kein Befehl blockiert. Offene Punkte stehen unten.
           </p>
           <div class="gaps-grid" id="gaps-grid"></div>
         </details>
@@ -71,13 +88,13 @@
       <section class="ready-section" id="ready-section" aria-labelledby="ready-title">
         <details class="ready-panel" id="ready-panel" open>
           <summary class="ready-panel__summary">
-            <span class="ready-panel__title" id="ready-title">Fertige Ein-Befehl-Erstellungen</span>
+            <span class="ready-panel__title" id="ready-title">Fertige Befehle</span>
             <span class="ready-panel__meta" id="ready-meta"></span>
           </summary>
           <p class="ready-panel__intro">
-            Lange, fertige Befehle (z. B. von IglooCommands): einfügen, aktivieren, fertig. Nur Java Edition.
-            Für Bedrock gibt es keine vergleichbare Ein-Befehl-Sammlung; dort sind die Erstellungen Funktionspakete
-            (z. B. 9Minecraft Command Creations) mit <code>/function ..._on</code> nach Installation des Packs.
+            Fertige Befehle zum Kopieren und Einfügen. Für Java Edition sind es lange Ein-Befehl-Bauwerke
+            (z. B. von IglooCommands). Für Bedrock Edition gibt es keine vergleichbare Sammlung; dort stehen
+            einzelne Befehle für typische Aufgaben bereit.
           </p>
           <div class="ready-list" id="ready-list"></div>
         </details>
@@ -164,6 +181,9 @@
   <script id="cf-data" type="application/json">__DATA_JSON__</script>
   <script>
 /*__CATALOG_JS__*/
+  </script>
+  <script>
+/*__EXAMPLES_JS__*/
   </script>
   <script>
 /*__GAPS_JS__*/

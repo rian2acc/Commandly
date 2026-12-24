@@ -166,6 +166,288 @@
     { value: '@initiator', hint: 'Auslöser' },
   ];
 
+  // Kurze Erklärung je Parameter-Feld. Schlüssel sind die Token-Namen in Kleinbuchstaben.
+  const PARAM_HELP = {
+    action: 'Unteraktion des Befehls, zum Beispiel add, remove oder set.',
+    advancement: 'Fortschritt, auf den sich die Aktion bezieht.',
+    allowed: 'Erlaubt oder verbietet die Einstellung (true oder false).',
+    allowcommands: 'Legt fest, ob Operator-Befehle auf dem LAN-Server erlaubt sind.',
+    amplifier: 'Stufe des Effekts. 0 ist Stufe I, 1 ist Stufe II.',
+    amount: 'Menge oder Zahl, die verwendet wird.',
+    anchor: 'Bezugspunkt: die Füße oder die Augen der Entität.',
+    animation: 'Name der Animation.',
+    animationseconds: 'Dauer der Animation in Sekunden.',
+    arguments: 'Werte, die an die Funktion übergeben werden.',
+    attribute: 'Attribut, zum Beispiel max_health oder movement_speed.',
+    axes: 'Achsen, die auf ganze Blöcke gerundet werden (x, y, z oder eine Kombination).',
+    begin: 'Erste Ecke des Bereichs oder erster Wert.',
+    biome: 'Biom-ID, zum Beispiel plains.',
+    blend_out_time: 'Übergangszeit beim Beenden der Animation.',
+    block: 'Block-ID mit optionalen Blockzuständen, zum Beispiel stone oder oak_log[axis=y].',
+    blockstates: 'Blockzustände in eckigen Klammern, zum Beispiel ["age"=1].',
+    blue: 'Blauanteil der Farbe von 0 bis 1.',
+    cause: 'Ursache des Schadens oder Verursacher.',
+    center: 'Mittelpunkt des Bereichs.',
+    chainedcommand: 'Restlicher Befehl nach dem execute-Baustein, zum Beispiel run say Hallo.',
+    clock: 'Name der Weltuhr, zum Beispiel day.',
+    color: 'Farbe, zum Beispiel red oder ein Hex-Wert.',
+    command: 'Befehl oder Seite, die angezeigt werden soll.',
+    components: 'Item-Komponenten als JSON, zum Beispiel {"minecraft:enchantments":{}}.',
+    computepos: 'Blockposition, aus der der Kontext für die Berechnung kommt.',
+    computetarget: 'Entität, aus der der Kontext für die Berechnung kommt.',
+    contents: 'Anzeigetext für diese Zahl.',
+    controller: 'Name des Animations-Controllers.',
+    count: 'Anzahl der Wiederholungen oder der Items.',
+    criteria: 'Bedingung, unter der das Ziel ausgelöst wird, zum Beispiel dummy.',
+    criterion: 'Name des Kriteriums für diesen Fortschritt.',
+    damageperblock: 'Schaden pro Block Entfernung außerhalb der Weltgrenze.',
+    damager: 'Entität, die den Schaden verursacht.',
+    damagetype: 'Schadensart, zum Beispiel generic oder fall.',
+    data: 'Datenwert des Items, zum Beispiel 0.',
+    delta: 'Streubereich der Partikel um die Position, zum Beispiel 0.1 0.1 0.1.',
+    depth: 'Tiefe in Blöcken.',
+    description: 'Beschreibung des Datenpakets.',
+    destination: 'Zielposition oder Zielbereich.',
+    dialog: 'Dialog-ID aus dem Datenpaket.',
+    difficulty: 'Schwierigkeitsgrad, zum Beispiel normal.',
+    dimension: 'Dimension, zum Beispiel overworld, nether oder the_end.',
+    displayname: 'Anzeigename, der Spielern gezeigt wird.',
+    distance: 'Entfernung in Blöcken.',
+    duration: 'Dauer des Vorgangs.',
+    easetime: 'Dauer des Kameraübergangs in Sekunden.',
+    effect: 'Effekt-ID, zum Beispiel speed oder night_vision.',
+    enchantment: 'Verzauberung, zum Beispiel sharpness.',
+    enchantmentid: 'Nummer der Verzauberung (nur bei älteren Bedrock-Versionen nötig).',
+    enchantmentname: 'Verzauberung, zum Beispiel sharpness.',
+    end: 'Letzte Ecke des Bereichs.',
+    entities: 'Entitäten oder Zielauswahl, zum Beispiel @e[type=zombie].',
+    entity: 'Entität oder Zielauswahl, zum Beispiel @s oder @e[type=zombie].',
+    event: 'Name des Ereignisses.',
+    eventname: 'Name des Entitäts-Ereignisses.',
+    existing: 'Name eines anderen Pakets, vor oder nach dem geladen wird.',
+    facinganchor: 'Bezugspunkt des Ziels (Füße oder Augen), zu dem geblickt wird.',
+    facingentity: 'Entität, zu der geblickt wird.',
+    facinglocation: 'Position, zu der geblickt wird.',
+    fadein: 'Einblendzeit in Ticks (20 Ticks sind eine Sekunde).',
+    fadeinseconds: 'Einblendzeit in Sekunden.',
+    fadeout: 'Ausblendzeit in Ticks (20 Ticks sind eine Sekunde).',
+    fadeoutseconds: 'Ausblendzeit in Sekunden.',
+    fadeseconds: 'Überblendzeit in Sekunden.',
+    feature: 'Name eines Welt-Features.',
+    filter: 'Blockprüfung: Nur passende Blöcke werden ersetzt.',
+    fogid: 'ID der Nebeleinstellung.',
+    fov_value: 'Blickfeld der Kamera in Grad.',
+    foveasetime: 'Übergangszeit für das Blickfeld in Sekunden.',
+    from: 'Startpunkt oder Quelle.',
+    function: 'Funktion aus einem Daten- oder Verhaltenspaket.',
+    gamemode: 'Spielmodus, zum Beispiel survival, creative oder adventure.',
+    green: 'Grünanteil der Farbe von 0 bis 1.',
+    height: 'Höhe in Blöcken.',
+    heightmap: 'Höhenkarte, deren oberste Position verwendet wird.',
+    hideparticles: 'Blendet die Partikel des Effekts aus (true) oder zeigt sie (false).',
+    holdseconds: 'Dauer des Haltens in Sekunden.',
+    host: 'Adresse des Zielservers oder Debuggers.',
+    hostname: 'Adresse des Zielservers.',
+    id: 'ID, zum Beispiel ein Name für Bossleiste, Paket oder Modifikator.',
+    includeentities: 'Legt fest, ob Entitäten mit gespeichert oder geladen werden.',
+    includeblocks: 'Legt fest, ob Blöcke mit gespeichert oder geladen werden.',
+    includesequenceid: 'Legt fest, ob die Sequenz-ID in den Zufall einfließt.',
+    includeworldseed: 'Legt fest, ob der Weltsamen in den Zufall einfließt.',
+    index: 'Position in der Liste, an der etwas eingefügt wird.',
+    integrity: 'Anteil der Blöcke, die platziert werden. 1 bedeutet alle.',
+    intensity: 'Stärke des Kamerawackelns.',
+    item: 'Item-ID, zum Beispiel diamond_sword.',
+    item_predicate: 'Item-Prüfung, zum Beispiel diamond oder #planks.',
+    itemname: 'Item-ID, zum Beispiel diamond_sword.',
+    jigsawtarget: 'Zielname für den Jigsaw-Verbindungspunkt.',
+    keepjigsaws: 'Legt fest, ob Jigsaw-Blöcke erhalten bleiben.',
+    level: 'Stufe, zum Beispiel die Verzauberungsstufe.',
+    liquidsettings: 'Legt fest, wie Wasser in der Struktur behandelt wird.',
+    location: 'Position oder Blickziel.',
+    lookatentity: 'Entität, zu der die Kamera oder Entität blickt.',
+    lookatposition: 'Position, zu der die Kamera oder Entität blickt.',
+    loot_table: 'Name der Loot-Tabelle, zum Beispiel chests/simple_dungeon.',
+    'max distance': 'Größte Entfernung für die Zielhilfe.',
+    max: 'Höchstwert.',
+    maxcount: 'Höchstzahl der Items.',
+    maxdepth: 'Maximale Tiefe der Jigsaw-Verbindungen.',
+    maxheight: 'Höchste Höhe, unter der Spieler landen dürfen.',
+    maxplayers: 'Maximale Spielerzahl für diese Sitzung.',
+    maxrange: 'Größter Abstand zum Mittelpunkt.',
+    members: 'Spieler, die dem Team zugeordnet werden.',
+    message: 'Nachrichtentext.',
+    messageid: 'ID des Skript-Ereignisses.',
+    min: 'Kleinster Wert.',
+    minimumvolume: 'Mindestlautstärke, damit der Sound noch hörbar ist.',
+    minutes: 'Minuten bis zur Trennung bei Inaktivität.',
+    mirror: 'Spiegelung der Struktur oder Vorlage.',
+    mode: 'Betriebsart oder Unteraktion des Befehls.',
+    modifier: 'Loot-Modifikator, der auf die Items angewendet wird.',
+    name: 'Name, zum Beispiel für Team, Paket oder Entität.',
+    nametag: 'Anzeigename der Entität, der über ihr schwebt.',
+    nbt: 'NBT-Daten in geschweiften Klammern, zum Beispiel {NoGravity:1b}.',
+    next_state: 'Name des nächsten Animationszustands.',
+    npc: 'NPC, auf den sich der Dialog bezieht.',
+    numberoftimes: 'Anzahl der Durchläufe.',
+    objective: 'Name des Scoreboard-Ziels.',
+    offerid: 'ID des Store-Angebots.',
+    oldblockhandling: 'Was mit dem bisherigen Block passiert: replace, destroy oder keep.',
+    onlyrequiredtests: 'Legt fest, ob nur Pflicht-Tests ausgeführt werden.',
+    operation: 'Rechenoperation, zum Beispiel += oder >.',
+    origin: 'Zielauswahl, auf die sich der execute-Baustein bezieht.',
+    page: 'Seitennummer der Hilfe.',
+    path: 'NBT-Pfad innerhalb der Daten, zum Beispiel Pos[1].',
+    permission: 'Berechtigung, zum Beispiel member oder operator.',
+    pfidormsa: 'Spieler-ID oder Microsoft-Konto-Kennung für die Weiterleitung.',
+    pitch: 'Tonhöhe des Sounds oder Blickneigung, je nach Befehl.',
+    player: 'Spieler oder Zielauswahl, zum Beispiel @s.',
+    playername: 'Name des Spielers.',
+    players: 'Spieler oder Zielauswahl, zum Beispiel @a.',
+    poi: 'Typ des Punkts von Interesse, zum Beispiel village.',
+    poi_type: 'Typ des Punkts von Interesse, zum Beispiel village.',
+    pool: 'Vorlagenpool für die Jigsaw-Struktur.',
+    port: 'Port des Zielservers oder Debuggers.',
+    pos: 'Position, zum Beispiel ~ ~1 ~ oder 0 64 0.',
+    position: 'Position, zum Beispiel ~ ~1 ~ oder 0 64 0.',
+    posteffect: 'Name des Nachbearbeitungseffekts, zum Beispiel creeper.',
+    predicate: 'Prädikat aus einem Datenpaket (Bedingung).',
+    preset: 'Kameravoreinstellung, zum Beispiel minecraft:free.',
+    'preset id': 'ID der Kameravoreinstellung.',
+    prefix: 'Text vor dem Spielernamen und der Nachricht.',
+    provider: 'Zahlenanbieter oder fester Wert, der berechnet wird.',
+    query: 'Fragt den aktuellen Wert ab, statt ihn zu ändern.',
+    radius: 'Radius in Blöcken.',
+    rate: 'Tickrate (Ticks pro Sekunde) oder Abspielgeschwindigkeit.',
+    'raw json message': 'JSON-Textkomponente, zum Beispiel {"rawtext":[{"text":"Hallo"}]}.',
+    'raw json titletext': 'Titel als JSON-Textkomponente.',
+    category: 'Bereich des Scoreboards, zum Beispiel objectives oder players.',
+    checkforblocks: 'Legt fest, ob das Ziel frei sein muss.',
+    clonemode: 'Legt fest, wie mit dem Zielbereich umgegangen wird: normal, force oder move.',
+    condition: 'Bedingung für diesen schedule-Baustein.',
+    delaymode: 'Legt fest, ob ein geplanter Befehl ersetzt oder ergänzt wird.',
+    entitytype: 'Typ der Entität, die erzeugt oder geritten wird.',
+    'exclude-vanilla': 'Blendet Vanilla-Packs aus.',
+    forceprovidedpositionondimensionchange: 'Legt fest, ob die Position beim Dimensionswechsel erzwungen wird.',
+    hud_element: 'HUD-Element, das ein- oder ausgeblendet wird.',
+    lock: 'Legt fest, ob die Tageszeit gesperrt ist.',
+    maskmode: 'Legt fest, welche Blöcke kopiert werden: replace oder masked.',
+    option: 'Einstellung, die gesetzt werden soll.',
+    preload: 'Legt fest, ob der Bereich sofort geladen wird.',
+    range: 'Wertebereich, zum Beispiel 1..5.',
+    reason: 'Grund, der angezeigt wird.',
+    redirecttype: 'Art des Store-Angebots: marketplace oder character.',
+    seconds: 'Dauer in Sekunden.',
+    setting: 'Einstellung, die geändert wird.',
+    slottype: 'Art des Inventarplatzes, zum Beispiel slot.weapon.mainhand.',
+    stacktype: 'Gibt den Pack-Stack des Servers oder Clients aus.',
+    state: 'Zustand: enabled oder disabled.',
+    structure: 'Struktur-ID oder Name der Struktur.',
+    subcommand: 'execute-Baustein, der ausgeführt wird, zum Beispiel as oder positioned.',
+    timemarkeroccurrence: 'Welche Zeitmarke verwendet wird: next, previous oder stay.',
+    titlelocation: 'Art des Titels: title, subtitle oder actionbar.',
+    to: 'Zielpunkt oder Ende.',
+    verbose: 'Zeigt zusätzliche Angaben an.',
+    recipe: 'Rezept-ID oder * für alle Rezepte.',
+    red: 'Rotanteil der Farbe von 0 bis 1.',
+    repeatmode: 'Wiederholung: einmal abspielen oder in Schleife.',
+    respectteams: 'Legt fest, ob Spieler eines Teams zusammen bleiben.',
+    ride: 'Entität, auf die aufgestiegen wird.',
+    riders: 'Entitäten, die reiten sollen.',
+    rides: 'Entitäten, die als Reittiere dienen.',
+    rotation: 'Blickrichtung als zwei Werte: Gieren und Neigen.',
+    rotationsteps: 'Drehschritte, um die gedreht werden darf.',
+    rule: 'Name der Spielregel, zum Beispiel keepinventory.',
+    savemode: 'Ablageort: disk oder memory.',
+    scale: 'Faktor, mit dem das Ergebnis multipliziert wird.',
+    scenename: 'Name der Dialogszene.',
+    score: 'Punktzahl.',
+    seed: 'Zufallssamen als ganze Zahl.',
+    selector: 'Zielauswahl, zum Beispiel @s.',
+    sequence: 'Name der Zufallssequenz.',
+    server: 'Serveradresse oder Spielerkennung für die Weiterleitung.',
+    serveruri: 'Adresse des WebSocket-Servers, zum Beispiel wss://example.com.',
+    shaketype: 'Art des Wackelns: positional oder rotational.',
+    slot: 'Inventarplatz, zum Beispiel weapon.mainhand.',
+    slotid: 'Nummer des Inventarplatzes.',
+    slots: 'Inventarplätze, zum Beispiel weapon.mainhand oder container.0.',
+    sound: 'Sound-ID, zum Beispiel entity.player.levelup oder random.levelup.',
+    source: 'Quelle der Daten oder Werte.',
+    sourcedimension: 'Dimension der Quelle.',
+    sourceobjective: 'Scoreboard-Ziel der Quelle.',
+    sourcepath: 'NBT-Pfad in der Quelle.',
+    sourceslots: 'Inventarplätze der Quelle.',
+    spawnpoint: 'Spawnposition.',
+    spawnpos: 'Position, an der die Entität erscheint.',
+    spawnevent: 'Ereignis beim Erscheinen oder Aufsteigen.',
+    speed: 'Geschwindigkeit der Partikel.',
+    spreaddistance: 'Mindestabstand zwischen den Spielern.',
+    start: 'Startposition oder Startindex.',
+    stay: 'Standzeit in Ticks (20 Ticks sind eine Sekunde).',
+    stop_expression: 'Bedingung, die die Animation beendet.',
+    style: 'Stil für die Zahlendarstellung, zum Beispiel {"color":"gold"}.',
+    suffix: 'Text hinter dem Spielernamen und der Nachricht.',
+    tags: 'Tags, nach denen gesucht wird.',
+    target: 'Ziel des Befehls, zum Beispiel @s oder @e[type=zombie].',
+    targetblockposition: 'Blockposition, aus der das Item stammt.',
+    targetdimension: 'Zieldimension.',
+    targetname: 'Name des Ziels.',
+    targetobjective: 'Scoreboard-Ziel des Ziels.',
+    targetpath: 'NBT-Pfad, der geändert werden soll.',
+    targetpos: 'Zielposition.',
+    targets: 'Ziele des Befehls, zum Beispiel @s, @a oder @e[type=zombie].',
+    team: 'Name des Teams.',
+    template: 'Vorlagen-ID aus einem Datenpaket.',
+    testname: 'Name des Tests.',
+    tests: 'Test-Auswahl.',
+    testsperrow: 'Anzahl der Tests pro Reihe.',
+    tilename: 'Block-ID, zum Beispiel stone.',
+    time: 'Zeitangabe, zum Beispiel 20, 10s oder 3d.',
+    timemarker: 'Zeitmarke, die gesetzt oder abgefragt wird.',
+    timemarkername: 'Name der Zeitmarke in der Weltuhr.',
+    timeline: 'Name der Zeitachse.',
+    title: 'Art des Titels: title, subtitle oder actionbar.',
+    titletext: 'Text des Titels.',
+    tool: 'Item, das als Werkzeug benutzt wird.',
+    trackname: 'Name des Musikstücks, zum Beispiel record.cat.',
+    type: 'Art oder Untertyp, der gewählt wird.',
+    untilfailed: 'Legt fest, ob beim ersten Fehlschlag abgebrochen wird.',
+    userprovidedid: 'Eigene ID, unter der der Nebel gespeichert wird.',
+    value: 'Wert, der gesetzt oder verglichen wird.',
+    var: 'Name der Variable für die Position.',
+    vehicle: 'Fahrzeug, auf das die Entität aufsteigt.',
+    victim: 'Zielentität oder Spieler.',
+    viewers: 'Spieler, die die Partikel sehen.',
+    visible: 'Sichtbarkeit: anzeigen oder ausblenden.',
+    volume: 'Lautstärke des Sounds oder der Musik.',
+    waterlogged: 'Legt fest, ob Wasser in die Struktur gefüllt wird.',
+    waypoint: 'Wegpunkt, der geändert wird.',
+    width: 'Breite in Blöcken.',
+    x: 'X-Koordinate.',
+    'x angle': 'Zielhilfe-Winkel in X-Richtung in Grad.',
+    xentityoffset: 'Versatz der Kamera zur Entität in X-Richtung.',
+    xrot: 'Neigung um die X-Achse (nach oben oder unten).',
+    xtargetcenteroffset: 'Versatz des Kamerazentrums in X-Richtung.',
+    xviewoffset: 'Versatz der Kameraansicht in X-Richtung.',
+    'y angle': 'Zielhilfe-Winkel in Y-Richtung in Grad.',
+    yaw: 'Blickrichtung nach links oder rechts in Grad.',
+    yentityoffset: 'Versatz der Kamera zur Entität in Y-Richtung.',
+    yrot: 'Drehung um die Y-Achse (nach links oder rechts).',
+    ytargetcenteroffset: 'Versatz des Kamerazentrums in Y-Richtung.',
+    yviewoffset: 'Versatz der Kameraansicht in Y-Richtung.',
+    z: 'Z-Koordinate.',
+    zentityoffset: 'Versatz der Kamera zur Entität in Z-Richtung.',
+    ztargetcenteroffset: 'Versatz des Kamerazentrums in Z-Richtung.',
+  };
+
+  function paramHelp(token) {
+    const key = String(token || '').trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(PARAM_HELP, key) ? PARAM_HELP[key] : '';
+  }
+
+  const JAVA_ARG_SPAN = { block_pos: 3, vec3: 3, vec2: 2, column_pos: 2, rotation: 2 };
+  const BEDROCK_ARG_SPAN = { POSITION_FLOAT: 3, POSITION: 3 };
+  const BEDROCK_GREEDY_TYPES = new Set(['EXECUTECHAINEDOPTION_0', 'MESSAGE_ROOT', 'RAWTEXT']);
+
   const state = {
     edition: 'java',
     category: 'all',
@@ -338,57 +620,91 @@
   function renderGaps() {
     const open = gaps.filter((gap) => gap.status === 'offen').length;
     if (els.gapsCount) els.gapsCount.textContent = String(open);
-    if (els.gapsMeta) els.gapsMeta.textContent = `${open} offen · ${gaps.length} Einträge · Phase 3`;
+    if (els.gapsMeta) els.gapsMeta.textContent = `${gaps.length} Einträge · ${open} offen · ${gaps.length - open} erledigt`;
     if (!els.gapsGrid) return;
     els.gapsGrid.innerHTML = gaps
-      .map(
-        (gap) => `<article class="gap-card" id="gap-${esc(gap.id)}">
+      .map((gap) => {
+        const isOpen = gap.status === 'offen';
+        return `<article class="gap-card" id="gap-${esc(gap.id)}">
           <h3 class="gap-card__title">${esc(gap.title)}</h3>
           <div class="gap-card__meta">
             <span class="meta-tag">${esc(gap.area)}</span>
             <span class="meta-tag">Edition: ${esc(GAP_EDITION_LABEL[gap.edition] || gap.edition)}</span>
-            <span class="meta-tag meta-tag--open">Phase ${esc(gap.phase)} · ${esc(gap.status)}</span>
+            <span class="meta-tag${isOpen ? ' meta-tag--open' : ''}">${isOpen ? 'offen' : 'erledigt'}</span>
           </div>
           <p class="gap-card__detail">${esc(gap.detail)}</p>
-        </article>`,
-      )
+        </article>`;
+      })
       .join('');
+  }
+
+  function readyCardHtml(entry) {
+    const versions = entry.versions || [];
+    const idx = readyVersionIndex.has(entry.id) ? readyVersionIndex.get(entry.id) : 0;
+    const safeIdx = Math.min(Math.max(idx, 0), Math.max(versions.length - 1, 0));
+    const options = versions
+      .map((v, i) => `<option value="${i}"${i === safeIdx ? ' selected' : ''}>${esc(v.label)}</option>`)
+      .join('');
+    const expanded = readyExpanded.has(entry.id);
+    const selectedVersion = versions[safeIdx];
+    const code = expanded && selectedVersion ? `<pre class="ready-code" data-ready-code="${esc(entry.id)}">${esc(selectedVersion.command)}</pre>` : '';
+    const stop = entry.stop ? `<p class="ready-stop"><strong>Stoppen:</strong> <code>${esc(entry.stop)}</code></p>` : '';
+    const versionControl =
+      versions.length > 1
+        ? `<label class="ready-card__label">Version <select class="input input--small" data-ready-version="${esc(entry.id)}">${options}</select></label>`
+        : selectedVersion
+          ? `<span class="ready-card__ver">${esc(selectedVersion.label)}</span>`
+          : '';
+    return `<article class="ready-card" id="ready-${esc(entry.id)}">
+      <h3 class="ready-card__title">${esc(entry.title)}</h3>
+      <p class="ready-card__desc">${esc(entry.description)}</p>
+      <div class="ready-card__controls">
+        ${versionControl}
+        <button type="button" class="btn btn--small" data-ready-copy="${esc(entry.id)}">Kopieren</button>
+        <button type="button" class="btn btn--small btn--ghost" data-ready-toggle="${esc(entry.id)}">${expanded ? 'Verbergen' : 'Befehl anzeigen'}</button>
+      </div>
+      ${code}
+      ${stop}
+    </article>`;
   }
 
   function renderReadyList() {
     const list = readyCommands;
+    const groups = { java: [], bedrock: [] };
+    for (const entry of list) {
+      const editionId = entry.edition === 'bedrock' ? 'bedrock' : 'java';
+      groups[editionId].push(entry);
+    }
     if (els.readyCount) els.readyCount.textContent = String(list.length);
-    if (els.readyMeta) els.readyMeta.textContent = `${list.length} Erstellungen · nur Java Edition`;
+    if (els.readyMeta) els.readyMeta.textContent = `${list.length} Befehle · Java ${groups.java.length} · Bedrock ${groups.bedrock.length}`;
     if (!els.readyList) return;
     if (list.length === 0) {
-      els.readyList.innerHTML = '<p class="ready-empty">Keine fertigen Erstellungen eingebettet.</p>';
+      els.readyList.innerHTML = '<p class="ready-empty">Keine fertigen Befehle eingebettet.</p>';
       return;
     }
-    els.readyList.innerHTML = list
-      .map((entry) => {
-        const versions = entry.versions || [];
-        const idx = readyVersionIndex.has(entry.id) ? readyVersionIndex.get(entry.id) : 0;
-        const safeIdx = Math.min(Math.max(idx, 0), Math.max(versions.length - 1, 0));
-        const options = versions
-          .map((v, i) => `<option value="${i}"${i === safeIdx ? ' selected' : ''}>${esc(v.label)}</option>`)
-          .join('');
-        const expanded = readyExpanded.has(entry.id);
-        const selectedVersion = versions[safeIdx];
-        const code = expanded && selectedVersion ? `<pre class="ready-code" data-ready-code="${esc(entry.id)}">${esc(selectedVersion.command)}</pre>` : '';
-        const stop = entry.stop ? `<p class="ready-stop"><strong>Stoppen:</strong> <code>${esc(entry.stop)}</code></p>` : '';
-        return `<article class="ready-card" id="ready-${esc(entry.id)}">
-          <h3 class="ready-card__title">${esc(entry.title)}</h3>
-          <p class="ready-card__desc">${esc(entry.description)}</p>
-          <div class="ready-card__controls">
-            <label class="ready-card__label">Version <select class="input input--small" data-ready-version="${esc(entry.id)}">${options}</select></label>
-            <button type="button" class="btn btn--small" data-ready-copy="${esc(entry.id)}">Kopieren</button>
-            <button type="button" class="btn btn--small btn--ghost" data-ready-toggle="${esc(entry.id)}">${expanded ? 'Verbergen' : 'Befehl anzeigen'}</button>
-          </div>
-          ${code}
-          ${stop}
-        </article>`;
-      })
+    const order = state.edition === 'bedrock' ? ['bedrock', 'java'] : ['java', 'bedrock'];
+    const labels = { java: 'Java Edition', bedrock: 'Bedrock Edition' };
+    const hints = {
+      java: 'Lange Ein-Befehl-Bauwerke. Kopieren und im Spiel als Befehl einfügen.',
+      bedrock: 'Einzelne Befehle für typische Aufgaben. Kopieren und im Spiel einfügen.',
+    };
+    els.readyList.innerHTML = order
+      .filter((editionId) => groups[editionId].length > 0)
+      .map(
+        (editionId) => `<section class="ready-group" aria-label="${labels[editionId]}">
+          <h3 class="ready-group__title">${labels[editionId]} <span class="ready-group__count">${groups[editionId].length} ${groups[editionId].length === 1 ? 'Befehl' : 'Befehle'}</span></h3>
+          <p class="ready-group__hint">${hints[editionId]}</p>
+          <div class="ready-list">${groups[editionId].map(readyCardHtml).join('')}</div>
+        </section>`,
+      )
       .join('');
+  }
+
+  function renderInfoVersions() {
+    const el = byId('info-versions');
+    if (!el) return;
+    const total = (java.commands ? java.commands.length : 0) + (bedrock.commands ? bedrock.commands.length : 0);
+    el.textContent = `Java Edition ${java.version} (Quelle: misode/mcmeta) · Bedrock Edition ${bedrock.version} (Quelle: Mojang/bedrock-samples) · Build vom ${formatDate(data.generatedAt)} · ${fmt(total)} Befehle (${fmt(java.commands.length)} Java, ${fmt(bedrock.commands.length)} Bedrock).`;
   }
 
   function renderFooter() {
@@ -396,7 +712,7 @@
     const open = gaps.filter((gap) => gap.status === 'offen').length;
     els.footer.innerHTML = `
       <p><strong>Befehlsblock</strong> · Daten: Java ${esc(java.version)} (misode/mcmeta) und Bedrock ${esc(bedrock.version)} (Mojang/bedrock-samples) · Build vom ${esc(formatDate(data.generatedAt))} · ${fmt(sourceCount)} Quellen</p>
-      <p>Offline-Datei ohne Netzwerkzugriffe · ${fmt(java.stats.commands)} Java-Befehle · ${fmt(bedrock.stats.commands)} Bedrock-Befehle · ${fmt(open)} offene Lücken für Phase 3</p>`;
+      <p>Offline-Datei ohne Netzwerkzugriffe · ${fmt(java.stats.commands)} Java-Befehle · ${fmt(bedrock.stats.commands)} Bedrock-Befehle · ${fmt(open)} offene Punkte in der Liste</p>`;
   }
 
   /* ------------------------------------------------------------------ */
@@ -850,6 +1166,8 @@
     const optionalBadge = step.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
     let control = '';
     let metaHtml = '';
+    const help = paramHelp(node.token);
+    const helpHtml = help ? `<p class="field__help">${esc(help)}</p>` : '';
     const combo = javaValueOptions(node);
 
     if (combo) {
@@ -891,6 +1209,7 @@
         ${typeBadge}${optionalBadge}
       </div>
       <div class="field__control">${control}</div>
+      ${helpHtml}
       ${metaHtml}
       <p class="field__error" data-error-for="${key}" hidden></p>
     </div>`;
@@ -955,7 +1274,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Spezial-Editoren (Phase 3)                                          */
+  /* Spezial-Editoren                                                    */
   /* ------------------------------------------------------------------ */
 
   function insertIntoActiveField(value) {
@@ -1085,7 +1404,7 @@
   function renderSpecialEditors(edition) {
     const parts = [renderSelectorEditor(edition), renderCoordinateEditor(), renderBlockStateEditor(edition), renderTextComponentEditor()];
     if (edition === 'bedrock') parts.push(renderExecuteChainEditor());
-    return `<div class="editor-block"><h2 class="editor-block__title">Spezial-Editoren (Phase 3)</h2><p class="editor-note">Wählen Sie ein Feld aus, bauen Sie einen Wert und fügen Sie ihn ein.</p>${parts.join('')}</div>`;
+    return `<div class="editor-block"><h2 class="editor-block__title">Spezial-Editoren</h2><p class="editor-note">Wählen Sie zuerst ein Feld. Dann bauen Sie hier einen Wert und fügen ihn in das Feld ein.</p>${parts.join('')}</div>`;
   }
 
   const JAVA_TEMPLATES = [
@@ -1243,7 +1562,7 @@
       continuation = `<div class="editor-block"><p class="editor-note">${steps.length <= 1 ? 'Dieser Befehl hat keine Parameter.' : 'Keine weiteren Schritte möglich.'}</p></div>`;
     }
 
-    return stepBlock + fieldsBlock + continuation + renderSpecialEditors('java') + renderComfortPanel();
+    return renderExampleBox() + stepBlock + fieldsBlock + continuation + renderSpecialEditors('java') + renderComfortPanel();
   }
 
   /* ------------------------------------------------------------------ */
@@ -1258,6 +1577,8 @@
     const optionalBadge = param.optional ? '<span class="field__badge field__badge--opt">optional</span>' : '';
     const values = param.enum ? bedrockEnums[param.enum] : null;
     const enumValues = Array.isArray(values) ? values : [];
+    const help = paramHelp(param.token);
+    const helpHtml = help ? `<p class="field__help">${esc(help)}</p>` : '';
 
     if (param.enum && enumValues.length === 1) {
       const fixedValue = enumValues[0];
@@ -1275,7 +1596,7 @@
               <span class="fixed-token__note">fester Wert (1 von 1)</span>
             </div>
           </div>
-          <p class="field__meta">Werteliste: 1 Wert (Enum ${esc(param.enum)})</p>
+          ${helpHtml}<p class="field__meta">Werteliste: 1 Wert (Enum ${esc(param.enum)})</p>
           <p class="field__error" data-error-for="${key}" hidden></p>
         </div>`;
       }
@@ -1290,7 +1611,7 @@
             <span class="fixed-token__note">fester Wert (1 von 1)</span>
           </div>
         </div>
-        <p class="field__meta">Werteliste: 1 Wert (Enum ${esc(param.enum)})</p>
+        ${helpHtml}<p class="field__meta">Werteliste: 1 Wert (Enum ${esc(param.enum)})</p>
         <p class="field__error" data-error-for="${key}" hidden></p>
       </div>`;
     }
@@ -1313,7 +1634,7 @@
         <div class="field__control">
           ${renderComboControl({ key, id, value: ovState.v[index] ?? '', placeholder, required: !param.optional })}
         </div>
-        <p class="field__meta">Werteliste: ${fmt(enumValues.length)} Werte (Enum ${esc(param.enum)})</p>
+        ${helpHtml}<p class="field__meta">Werteliste: ${fmt(enumValues.length)} Werte (Enum ${esc(param.enum)})</p>
         <p class="field__error" data-error-for="${key}" hidden></p>
       </div>`;
     }
@@ -1337,7 +1658,7 @@
         <div class="field__control">
           ${renderComboControl({ key, id, value: ovState.v[index] ?? '', placeholder, required: !param.optional })}
         </div>
-        <p class="field__meta">Werteliste: ${fmt(extra.options.length)} Einträge (${esc(extra.label)}) · eigener Wert erlaubt</p>
+        ${helpHtml}<p class="field__meta">Werteliste: ${fmt(extra.options.length)} Einträge (${esc(extra.label)}) · eigener Wert erlaubt</p>
         <p class="field__error" data-error-for="${key}" hidden></p>
       </div>`;
     }
@@ -1352,6 +1673,7 @@
       <div class="field__control">
         <input class="input" id="${id}" type="text" data-bedrock-input="${index}" value="${esc(ovState.v[index] ?? '')}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"${param.optional ? '' : ' aria-required="true"'}>
       </div>
+      ${helpHtml}
       <p class="field__meta">${esc(meta)}</p>
       <p class="field__error" data-error-for="${key}" hidden></p>
     </div>`;
@@ -1414,7 +1736,7 @@
       </div>`;
     }
 
-    return overloadBlock + paramsBlock + renderSpecialEditors('bedrock') + renderComfortPanel();
+    return renderExampleBox() + overloadBlock + paramsBlock + renderSpecialEditors('bedrock') + renderComfortPanel();
   }
 
   function renderEditor() {
@@ -1430,6 +1752,235 @@
       updateTextComponentPreview(panel);
       updateExecPreview(panel);
     }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Beispiele: typischer Befehl je Befehl                               */
+  /* ------------------------------------------------------------------ */
+
+  function tokenizeCommandText(text) {
+    const source = String(text || '').trim().replace(/^\//, '');
+    const tokens = [];
+    let current = '';
+    let inQuote = false;
+    let depth = 0;
+    const push = () => {
+      if (current) tokens.push(current);
+      current = '';
+    };
+    for (let i = 0; i < source.length; i += 1) {
+      const ch = source[i];
+      if (inQuote) {
+        current += ch;
+        if (ch === '\\' && i + 1 < source.length) {
+          current += source[i + 1];
+          i += 1;
+        } else if (ch === '"') {
+          inQuote = false;
+        }
+        continue;
+      }
+      if (ch === '"') {
+        inQuote = true;
+        current += ch;
+        continue;
+      }
+      if (ch === '{' || ch === '[') {
+        depth += 1;
+        current += ch;
+        continue;
+      }
+      if (ch === '}' || ch === ']') {
+        depth = Math.max(0, depth - 1);
+        current += ch;
+        continue;
+      }
+      if (/\s/.test(ch) && depth === 0) {
+        push();
+        continue;
+      }
+      current += ch;
+    }
+    push();
+    return tokens;
+  }
+
+  function exampleForCurrent() {
+    const editionId = state.edition;
+    const name = editionId === 'java' ? state.selected.java : state.bedrock.command;
+    const sets = window.BB_EXAMPLES || {};
+    const set = sets[editionId] || {};
+    const text = name && typeof set[name] === 'string' ? set[name] : '';
+    return { name, text };
+  }
+
+  function renderExampleBox() {
+    const { text } = exampleForCurrent();
+    if (!text) return '';
+    return `<div class="example-box">
+      <div class="example-box__head">
+        <span class="example-box__label">Beispiel</span>
+        <button type="button" class="btn btn--small btn--ghost" data-action="load-example" title="Beispielwerte ins Formular übernehmen">Beispiel laden</button>
+      </div>
+      <p class="example-box__code"><code>${esc(text)}</code></p>
+      <p class="example-box__note">Ein typischer Befehl für diese Aufgabe. „Beispiel laden“ trägt die Werte ins Formular ein. Sie können sie danach ändern.</p>
+    </div>`;
+  }
+
+  function javaMatchExample(name, tokens) {
+    const steps = [{ root: true, name }];
+    function search(stateValue, pos) {
+      if (pos >= tokens.length) return !!stateValue.executable;
+      if (stateValue.redirect === '@root') {
+        const rootName = tokens[pos];
+        if (!javaCommands.has(rootName)) return false;
+        steps.push({ root: true, name: rootName });
+        if (search(javaRootState(rootName), pos + 1)) return true;
+        steps.pop();
+        return false;
+      }
+      const token = tokens[pos];
+      for (const candidate of stateValue.candidates) {
+        if (candidate.kind === 'literal') {
+          if (candidate.token !== token) continue;
+          steps.push({ root: false, node: candidate, value: '', optional: !!stateValue.executable, auto: false });
+          if (search(javaAdvance(stateValue, candidate), pos + 1)) return true;
+          steps.pop();
+        } else if (candidate.kind === 'argument') {
+          const span = JAVA_ARG_SPAN[candidate.type] || 1;
+          if (pos + span > tokens.length) continue;
+          steps.push({
+            root: false,
+            node: candidate,
+            value: tokens.slice(pos, pos + span).join(' '),
+            optional: !!stateValue.executable,
+            auto: false,
+          });
+          if (search(javaAdvance(stateValue, candidate), pos + span)) return true;
+          steps.pop();
+        }
+      }
+      return false;
+    }
+    return search(javaRootState(name), 0) ? steps : null;
+  }
+
+  function bedrockMatchExampleOverload(overload, tokens) {
+    const params = bedrockParams(overload);
+    const found = { v: {}, s: {} };
+    function search(index, pos) {
+      if (index >= params.length) {
+        return pos === tokens.length ? { v: { ...found.v }, s: { ...found.s } } : null;
+      }
+      const param = params[index];
+      const values = param.enum ? bedrockEnums[param.enum] : null;
+      const enumValues = Array.isArray(values) ? values : [];
+
+      if (enumValues.length === 1) {
+        const fixed = enumValues[0];
+        if (pos < tokens.length && tokens[pos] === fixed) {
+          if (param.optional) found.s[index] = true;
+          const consumed = search(index + 1, pos + 1);
+          if (param.optional) delete found.s[index];
+          if (consumed) return consumed;
+        }
+        if (param.optional) {
+          found.s[index] = false;
+          const skipped = search(index + 1, pos);
+          delete found.s[index];
+          if (skipped) return skipped;
+        }
+        return null;
+      }
+
+      if (!param.enum && BEDROCK_GREEDY_TYPES.has(param.type)) {
+        if (pos >= tokens.length) return param.optional ? search(index + 1, pos) : null;
+        found.v[index] = tokens.slice(pos).join(' ');
+        if (param.optional) found.s[index] = true;
+        const rest = search(index + 1, tokens.length);
+        delete found.v[index];
+        if (param.optional) delete found.s[index];
+        return rest;
+      }
+
+      if (pos < tokens.length) {
+        const span = BEDROCK_ARG_SPAN[param.type] || 1;
+        if (pos + span <= tokens.length) {
+          const value = tokens.slice(pos, pos + span).join(' ');
+          let allowed = true;
+          if (enumValues.length > 0) allowed = enumValues.includes(value);
+          else if (param.type === 'INT') allowed = INT_PATTERN.test(value);
+          if (allowed) {
+            found.v[index] = value;
+            if (param.optional) found.s[index] = true;
+            const consumed = search(index + 1, pos + span);
+            delete found.v[index];
+            if (param.optional) delete found.s[index];
+            if (consumed) return consumed;
+          }
+        }
+      }
+      if (param.optional) {
+        found.s[index] = false;
+        const skipped = search(index + 1, pos);
+        delete found.s[index];
+        if (skipped) return skipped;
+      }
+      return null;
+    }
+    return search(0, 0);
+  }
+
+  function bedrockMatchExample(cmd, tokens) {
+    const overloads = cmd.start || [];
+    for (let index = 0; index < overloads.length; index += 1) {
+      const match = bedrockMatchExampleOverload(overloads[index], tokens);
+      if (match) return { index, overload: overloads[index], ...match };
+    }
+    return null;
+  }
+
+  function loadExample() {
+    const editionId = state.edition;
+    const { name, text } = exampleForCurrent();
+    if (!name || !text) return;
+    const tokens = tokenizeCommandText(text);
+    if (tokens.length > 0 && tokens[0] === name) tokens.shift();
+    let applied = false;
+    if (editionId === 'java') {
+      const steps = javaMatchExample(name, tokens);
+      if (steps) {
+        state.java.steps = steps;
+        state.selected.java = name;
+        state.java.expert = '';
+        applied = true;
+      }
+    } else {
+      const cmd = bedrockCommands.get(name);
+      const match = cmd ? bedrockMatchExample(cmd, tokens) : null;
+      if (match) {
+        state.bedrock.command = name;
+        state.selected.bedrock = name;
+        state.bedrock.overloadIndex = match.index;
+        state.bedrock.data[name] = {};
+        const ovState = bedrockGetOverloadState(name, match.overload.overload);
+        ovState.v = { ...match.v };
+        ovState.s = { ...match.s };
+        state.bedrock.expert = '';
+        applied = true;
+      }
+    }
+    if (!applied) {
+      state[editionId].expert = text;
+      els.expertInput.value = text;
+      renderPreview();
+      setCopyFeedback('Beispiel konnte nicht ins Formular übernommen werden und wurde in den Expertenmodus eingefügt.', true);
+      return;
+    }
+    els.expertInput.value = '';
+    renderEditor();
+    renderPreview();
+    setCopyFeedback('Beispiel geladen. Sie können die Werte jetzt ändern.');
   }
 
   /* ------------------------------------------------------------------ */
@@ -1578,6 +2129,12 @@
     });
   }
 
+  function setCopyFeedback(message, isError) {
+    if (!els.copyFeedback) return;
+    els.copyFeedback.textContent = message || '';
+    els.copyFeedback.className = message ? (isError ? 'copy-feedback copy-feedback--error' : 'copy-feedback') : 'copy-feedback';
+  }
+
   function renderPreview() {
     const model = computeModel(false);
     lastModel = model;
@@ -1657,6 +2214,7 @@
         options,
         mode,
         meta,
+        help: paramHelp(node.token),
         apply,
       };
     }
@@ -1692,6 +2250,7 @@
         options,
         mode: param.enum ? (options.length ? 'pick' : 'free') : options.length ? 'suggest' : 'free',
         meta,
+        help: paramHelp(param.token),
         apply,
       };
     }
@@ -1726,6 +2285,7 @@
         <h3 class="fill-title" id="fill-title">Wert für <code>&lt;${esc(ctx.label)}&gt;</code></h3>
         ${badges}
       </div>
+      ${ctx.help ? `<p class="fill-help">${esc(ctx.help)}</p>` : ''}
       ${ctx.meta ? `<p class="fill-meta">${esc(ctx.meta)}</p>` : ''}
       <input class="input" id="fill-input" type="text" autocomplete="off" spellcheck="false" aria-label="Wert für ${esc(ctx.label)}" value="${esc(ctx.value)}" placeholder="${esc(placeholder)}">
       <div class="fill-suggestions" id="fill-suggestions" aria-label="Vorschläge"></div>
@@ -2167,6 +2727,10 @@
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
 
+    if (target.closest('[data-action="load-example"]')) {
+      loadExample();
+      return;
+    }
     const backBtn = target.closest('[data-action="back"]');
     if (backBtn) {
       if (state.edition === 'java') javaUndo();
@@ -2466,6 +3030,7 @@
     renderCommandHead();
     renderEditor();
     renderPreview();
+    renderReadyList();
   }
 
   function bindEvents() {
@@ -2593,7 +3158,6 @@
       els.infoButton.addEventListener('click', () => {
         if (els.infoMenu) els.infoMenu.hidden = false;
         if (els.readyMenu) els.readyMenu.hidden = true;
-        if (els.gapsPanel) els.gapsPanel.open = true;
       });
     }
     if (els.infoClose) {
@@ -2643,6 +3207,7 @@
     renderGaps();
     renderReadyList();
     renderFooter();
+    renderInfoVersions();
 
     state.selected.java = javaCommands.has('give') ? 'give' : java.commands.slice().sort(byName)[0].name;
     state.selected.bedrock = bedrockCommands.has('gamemode') ? 'gamemode' : bedrock.commands.slice().sort(byName)[0].name;

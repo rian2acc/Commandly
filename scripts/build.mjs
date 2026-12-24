@@ -260,6 +260,7 @@ async function main() {
   const template = await readFile(path.join(SRC_DIR, 'index.template.html'), 'utf8');
   const css = await readFile(path.join(SRC_DIR, 'styles.css'), 'utf8');
   const catalogJs = await readFile(path.join(SRC_DIR, 'command-catalog.js'), 'utf8');
+  const examplesJs = await readFile(path.join(SRC_DIR, 'examples.js'), 'utf8');
   const gapsJs = await readFile(path.join(SRC_DIR, 'gaps.js'), 'utf8');
   const readyFiles = (await readdir(SRC_DIR)).filter((f) => /^ready-commands-\d+\.js$/.test(f)).sort();
   if (readyFiles.length === 0) throw new Error('Keine ready-commands-*.js Dateien gefunden.');
@@ -267,18 +268,21 @@ async function main() {
   const appJs = await readFile(path.join(SRC_DIR, 'app.js'), 'utf8');
 
   const catalog = evaluateWindowScript(catalogJs, 'BB_CATALOG', 'src/command-catalog.js');
+  const examples = evaluateWindowScript(examplesJs, 'BB_EXAMPLES', 'src/examples.js');
   const gaps = evaluateWindowScript(gapsJs, 'BB_GAPS', 'src/gaps.js');
   const catalogStats = validateCatalog(catalog, data);
+  validateExamples(examples, data);
   const gapsDoc = await readFile(OUT_GAPS_DOC, 'utf8');
   const gapStats = validateGaps(gaps, gapsDoc);
 
-  const html = renderHtml({ template, css, catalogJs, gapsJs, readyJs, appJs, data });
-  verifyHtml({ html, catalogJs, gapsJs, appJs, data });
+  const html = renderHtml({ template, css, catalogJs, examplesJs, gapsJs, readyJs, appJs, data });
+  verifyHtml({ html, catalogJs, examplesJs, gapsJs, appJs, data });
   auditOffline({
     template,
     css,
     scripts: [
       ['command-catalog.js', catalogJs],
+      ['examples.js', examplesJs],
       ['gaps.js', gapsJs],
       ['ready-commands.js', readyJs],
       ['app.js', appJs],
@@ -1045,13 +1049,14 @@ function parseGermanDate(label) {
 const HTML_MARKERS = [
   '/*__STYLES__*/',
   '/*__CATALOG_JS__*/',
+  '/*__EXAMPLES_JS__*/',
   '/*__GAPS_JS__*/',
   '/*__READY_JS__*/',
   '__DATA_JSON__',
   '/*__APP_JS__*/',
 ];
 
-function renderHtml({ template, css, catalogJs, gapsJs, readyJs, appJs, data }) {
+function renderHtml({ template, css, catalogJs, examplesJs, gapsJs, readyJs, appJs, data }) {
   for (const marker of HTML_MARKERS) {
     const occurrences = template.split(marker).length - 1;
     if (occurrences !== 1) {
@@ -1067,13 +1072,14 @@ function renderHtml({ template, css, catalogJs, gapsJs, readyJs, appJs, data }) 
   return template
     .replace('/*__STYLES__*/', () => css)
     .replace('/*__CATALOG_JS__*/', () => catalogJs)
+    .replace('/*__EXAMPLES_JS__*/', () => examplesJs)
     .replace('/*__GAPS_JS__*/', () => gapsJs)
     .replace('/*__READY_JS__*/', () => readyJs)
     .replace('__DATA_JSON__', () => embeddedJson)
     .replace('/*__APP_JS__*/', () => appJs);
 }
 
-function verifyHtml({ html, catalogJs, gapsJs, appJs, data }) {
+function verifyHtml({ html, catalogJs, examplesJs, gapsJs, appJs, data }) {
   const match = /<script id="cf-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
   if (!match) throw new Error('Eingebetteter JSON-Block fehlt in index.html.');
   let parsed;
@@ -1090,13 +1096,14 @@ function verifyHtml({ html, catalogJs, gapsJs, appJs, data }) {
   }
   for (const [label, code] of [
     ['command-catalog.js', catalogJs],
+    ['examples.js', examplesJs],
     ['gaps.js', gapsJs],
     ['app.js', appJs],
   ]) {
     if (!html.includes(code)) throw new Error(`Inline-Skript ${label} fehlt in index.html.`);
   }
-  if (!html.includes('window.BB_CATALOG =') || !html.includes('window.BB_GAPS =')) {
-    throw new Error('Katalog oder Lückenliste wurden nicht eingebettet.');
+  if (!html.includes('window.BB_CATALOG =') || !html.includes('window.BB_EXAMPLES =') || !html.includes('window.BB_GAPS =')) {
+    throw new Error('Katalog, Beispiele oder Lückenliste wurden nicht eingebettet.');
   }
   if ((html.match(/<script\b/g) ?? []).length < 4 || (html.match(/<\/script>/g) ?? []).length < 4) {
     throw new Error('HTML-Skriptblöcke sind unvollständig.');
@@ -1183,6 +1190,24 @@ function validateCatalog(catalog, data) {
     }
   }
   return stats;
+}
+
+function validateExamples(examples, data) {
+  if (!examples || typeof examples !== 'object') throw new Error('Beispieldatei fehlt.');
+  for (const editionId of ['java', 'bedrock']) {
+    const entries = examples[editionId];
+    if (!entries || typeof entries !== 'object') throw new Error(`Beispiele für ${editionId} fehlen.`);
+    const names = new Set(data.editions[editionId].commands.map((command) => command.name));
+    for (const name of names) {
+      const text = entries[name];
+      if (typeof text !== 'string' || !text.startsWith('/')) {
+        throw new Error(`Beispiel für ${editionId}/${name} fehlt oder beginnt nicht mit /.`);
+      }
+    }
+    for (const key of Object.keys(entries)) {
+      if (!names.has(key)) throw new Error(`Beispiel für unbekannten Befehl ${editionId}/${key}.`);
+    }
+  }
 }
 
 function validateGaps(gaps, docText) {

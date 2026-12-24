@@ -1,7 +1,7 @@
 /*
- * Befehlsblock – Lückenliste.
- * In Phase 2 bleiben diese Bereiche Freitext oder generische Auswahl.
- * Die Liste wird in Phase 3 abgearbeitet und danach aktualisiert.
+ * Befehlsblock – Liste bekannter Lücken.
+ * Jeder Eintrag beschreibt einen Bereich, der einfach gelöst ist oder noch offen ist.
+ * Die IDs müssen zu docs/gaps.md passen (Prüfung im Build).
  */
 window.BB_GAPS = [
   {
@@ -10,7 +10,7 @@ window.BB_GAPS = [
     edition: 'java',
     title: 'Wertelisten für Java-Parser',
     detail:
-      'Wertelisten aus minecraft.wiki (Slots, Scoreboard, Gamerule) für gamemode, entity_anchor, heightmap, template_rotation, template_mirror, operation, scoreboard_slot, bool, swizzle, swing_animation und team_color. Kontext-Geber und Ranges bleiben Freitext. Quelle: minecraft.wiki.',
+      'Feste Auswahllisten für Spielmodi, Slots, Spielregeln und weitere Werte. Kontext-Geber und Wertebereiche bleiben Freitext.',
     phase: '3',
     status: 'erledigt',
   },
@@ -20,7 +20,7 @@ window.BB_GAPS = [
     edition: 'both',
     title: 'Zielselektoren',
     detail:
-      'Selektor-Editor für Java und Bedrock mit Basis-Selektor, type, name, tag und editionsspezifischen Filtern; rohe Zusatzfilter möglich. Quellen: minecraft.wiki, Microsoft Learn.',
+      'Eigener Editor für Zielauswahlen mit Typ, Name, Tag und Filtern. Zusätzliche Filter können frei ergänzt werden.',
     phase: '3',
     status: 'erledigt',
   },
@@ -30,7 +30,7 @@ window.BB_GAPS = [
     edition: 'both',
     title: 'Koordinaten und Blickrichtungen',
     detail:
-      'Koordinaten-Editor (absolut, relativ ~, lokal ^, 2D/3D) für Java und Bedrock. Quellen: minecraft.wiki, Microsoft Learn.',
+      'Eigener Editor für Koordinaten: absolut, relativ mit ~ und lokal mit ^.',
     phase: '3',
     status: 'erledigt',
   },
@@ -40,7 +40,7 @@ window.BB_GAPS = [
     edition: 'bedrock',
     title: 'Verschachtelte /execute-Ketten',
     detail:
-      'Ketten-Editor für EXECUTECHAINEDOPTION_0 mit Bausteinen und roher Kette; die run-Klausel bleibt im Formular. Quelle: Microsoft Learn execute.',
+      'Eigener Editor für verschachtelte execute-Ketten in Bedrock. Der auszuführende Befehl bleibt im Formular.',
     phase: '3',
     status: 'erledigt',
   },
@@ -50,7 +50,7 @@ window.BB_GAPS = [
     edition: 'java',
     title: 'Komfort-Editor für verschachteltes /execute',
     detail:
-      'Generischer Baum-Builder deckt alle execute-Zweige inklusive run und @root ab; Spezial-Editoren stehen bereit. Quelle: misode/mcmeta.',
+      'Verschachtelte execute-Befehle lassen sich Schritt für Schritt aufbauen, bis zum eigentlichen Befehl nach run.',
     phase: '3',
     status: 'erledigt',
   },
@@ -60,7 +60,7 @@ window.BB_GAPS = [
     edition: 'both',
     title: 'Item-, Verzauberungs- und Block-Editoren',
     detail:
-      'Blockzustands-Editor für Java (Eigenschaften aus Blockdaten) und Bedrock (rohe Zustände). Item-IDs, Verzauberungen, Komponenten und NBT bleiben Freitext. Quellen: eingebettete Blockdaten, Microsoft Learn.',
+      'Editor für Blockzustände in Java und Bedrock. Item-IDs, Verzauberungen, Komponenten und NBT werden als Text eingegeben.',
     phase: '3',
     status: 'erledigt',
   },
@@ -70,7 +70,7 @@ window.BB_GAPS = [
     edition: 'both',
     title: 'Formatierter Text',
     detail:
-      'Textkomponenten-Editor erzeugt JSON mit Text, Farbe und Stilen; komplexe Komponenten bleiben Freitext. Quelle: minecraft.wiki.',
+      'Editor für formatierte Texte mit Farbe und Stilen. Komplexe Textkomponenten werden als JSON eingegeben.',
     phase: '3',
     status: 'erledigt',
   },
@@ -80,7 +80,7 @@ window.BB_GAPS = [
     edition: 'bedrock',
     title: 'Freitext-Parameter ohne Enum',
     detail:
-      'Alle 591 Freitext-Parameter haben Felder; INT wird geprüft; Typ-Hinweise im Formular. Quelle: bedrock-samples.',
+      'Alle Freitextfelder in Bedrock haben ein eigenes Eingabefeld. Ganze Zahlen werden geprüft.',
     phase: '3',
     status: 'erledigt',
   },
@@ -90,7 +90,7 @@ window.BB_GAPS = [
     edition: 'bedrock',
     title: 'Fehlende Bedrock-Listen',
     detail:
-      'Keine neuen Listen aus den geprüften Quellen; Sounds, Partikel, Loot-Tabellen, Strukturen, Item-Komponenten und Block-Entities bleiben Freitext. Quellen: Microsoft-Doku, bedrock-samples.',
+      'Einige Bedrock-Listen fehlen noch. Deshalb bleiben Sounds, Partikel, Loot-Tabellen, Strukturen, Item-Komponenten und Block-Entitäten Freitext.',
     phase: '3',
     status: 'offen',
   },
@@ -100,7 +100,7 @@ window.BB_GAPS = [
     edition: 'java',
     title: 'Welt- und Datapack-Werte',
     detail:
-      'Scoreboard-Ziele, Teams, Bossleisten-IDs, Storage-IDs, Funktionen, Sounds und Partikel bleiben Freitext mit Hinweis; keine Weltwerte in Vanilla-Daten. Quelle: misode/mcmeta.',
+      'Scoreboard-Ziele, Teams, Bossleisten, Speicher und Funktionen hängen von Ihrer Welt ab und bleiben deshalb Freitext mit Hinweis.',
     phase: '3',
     status: 'offen',
   },
