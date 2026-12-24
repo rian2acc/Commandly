@@ -1,1 +1,140 @@
-SMALL_FILE_CONTENT
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Befehlsblock – Minecraft-Befehle für Java und Bedrock zusammenklicken, prüfen und kopieren. Offline in einer HTML-Datei.">
+  <title>Befehlsblock – Minecraft-Befehlsgenerator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z' fill='%23ff9f45'/%3E%3Cpath d='M16 2 29 9.5 16 17 3 9.5Z' fill='%23ffc47a'/%3E%3Cpath d='M16 17v13L3 22.5v-13Z' fill='%23b85e16'/%3E%3Cpath d='M10.5 14.5h3.2v3.2h-3.2zm7.8 0h3.2v3.2h-3.2z' fill='%232a1a0c'/%3E%3C/svg%3E">
+  <style>/*__STYLES__*/</style>
+</head>
+<body data-edition="java">
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" focusable="false">
+            <path d="M16 2 29 9.5v13L16 30 3 22.5v-13L16 2Z" fill="#ff9f45"/>
+            <path d="M16 2 29 9.5 16 17 3 9.5 16 2Z" fill="#ffc47a"/>
+            <path d="M16 17v13L3 22.5v-13L16 17Z" fill="#d97a25"/>
+            <path d="M16 17v13l13-6.5v-13L16 17Z" fill="#b85e16"/>
+            <path d="M10.5 14.5h3.2v3.2h-3.2zm7.8 0h3.2v3.2h-3.2z" fill="#2a1a0c"/>
+            <path d="M11.5 21.5h9v2.2h-9z" fill="#2a1a0c"/>
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__name">Befehlsblock</span>
+          <span class="brand__sub">Minecraft-Befehlsgenerator</span>
+        </span>
+      </div>
+
+      <div class="edition-switch" id="edition-switch" role="group" aria-label="Edition wählen"></div>
+
+      <div class="topbar__actions">
+        <button type="button" class="btn btn--ghost btn--small" id="ready-button" title="Fertige Ein-Befehl-Erstellungen anzeigen">Fertige Befehle <span class="count-pill" id="ready-count">0</span></button>
+        <button type="button" class="btn btn--ghost btn--small" id="info-button" title="Info-Menü">Info</button>
+        <span class="offline-pill"><span class="offline-pill__dot" aria-hidden="true"></span>Offline</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="info-menu" id="info-menu" hidden>
+    <div class="info-menu__inner">
+      <button type="button" class="btn btn--ghost btn--small" id="info-close">Schließen</button>
+      <section class="gaps-section" id="gaps-section" aria-labelledby="gaps-title"></section>
+    </div>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar" aria-label="Befehlsauswahl">
+      <div class="sidebar__head">
+        <label class="search" for="command-search">
+          <span class="search__icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" focusable="false"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </span>
+          <input id="command-search" type="search" placeholder="Befehl suchen…" autocomplete="off" spellcheck="false" aria-controls="command-list">
+        </label>
+        <div class="category-list" id="category-list" role="group" aria-label="Kategorien"></div>
+        <p class="sidebar__count" id="command-count" role="status"></p>
+      </div>
+      <nav class="command-list" id="command-list" aria-label="Befehle"></nav>
+    </aside>
+
+    <div class="content">
+      <main class="workspace" id="main" tabindex="-1">
+        <button type="button" class="back-button" id="back-button">← Zurück</button>
+        <section class="command-head" id="command-head" aria-label="Ausgewählter Befehl"></section>
+        <section class="editor-card" id="editor-card" aria-label="Befehl zusammenstellen"></section>
+        <noscript>
+          <p class="noscript-note">JavaScript ist aus. Die eingebetteten Daten sind vorhanden, aber der Befehlsgenerator kann nicht gezeichnet werden.</p>
+        </noscript>
+      </main>
+
+      <aside class="preview-col" aria-label="Vorschau und Kopieren">
+        <div class="preview-card" id="preview-card">
+          <div class="preview-card__head">
+            <h2 class="preview-card__title">Vorschau</h2>
+            <span class="status-badge" id="status-badge" role="status">–</span>
+          </div>
+          <pre class="preview-code" id="preview-code" tabindex="0" aria-label="Erzeugter Befehl"></pre>
+          <div class="preview-actions">
+            <button type="button" class="btn btn--primary" id="copy-button">Befehl kopieren</button>
+            <button type="button" class="btn btn--ghost" id="reset-button" title="Aktuellen Befehl zurücksetzen">Zurücksetzen</button>
+          </div>
+          <p class="copy-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+          <ul class="issues" id="issues" aria-label="Hinweise zur Vollständigkeit"></ul>
+          <details class="expert">
+            <summary>Expertenmodus</summary>
+            <p class="expert__hint">Wenn dieses Feld ausgefüllt ist, gilt der eigene Text statt des Formulars. Der Text wird nicht geprüft.</p>
+            <label class="visually-hidden" for="expert-input">Eigener Befehl</label>
+            <textarea id="expert-input" class="expert__input" rows="3" spellcheck="false" autocomplete="off" placeholder="Eigener Befehl – überschreibt das Formular"></textarea>
+            <div class="expert__actions">
+              <button type="button" class="btn btn--small btn--ghost" id="expert-from-form">Aus Formular übernehmen</button>
+              <button type="button" class="btn btn--small btn--ghost" id="expert-clear">Expertenfeld leeren</button>
+            </div>
+          </details>
+        </div>
+        <p class="preview-note">
+          Die Ausgabe nutzt nur Syntax und Werte aus den eingebetteten Daten. Freitextfelder werden nicht umgeschrieben.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+
+  <section class="ready-section" id="ready-section" aria-labelledby="ready-title">
+    <details class="ready-panel" id="ready-panel">
+      <summary class="ready-panel__summary">
+        <span class="ready-panel__title" id="ready-title">Fertige Ein-Befehl-Erstellungen</span>
+        <span class="ready-panel__meta" id="ready-meta"></span>
+        <span class="ready-panel__chevron" aria-hidden="true">▾</span>
+      </summary>
+      <p class="ready-panel__intro">
+        Lange, fertige Befehle (z. B. von IglooCommands): einfügen, aktivieren, fertig. Nur Java Edition.
+        Für Bedrock gibt es keine vergleichbare Ein-Befehl-Sammlung; dort sind die Erstellungen Funktionspakete
+        (z. B. 9Minecraft Command Creations) mit <code>/function ..._on</code> nach Installation des Packs.
+      </p>
+      <div class="ready-list" id="ready-list"></div>
+    </details>
+  </section>
+
+  <footer class="footer" id="footer"></footer>
+
+  <script id="cf-data" type="application/json">__DATA_JSON__</script>
+  <script>
+/*__CATALOG_JS__*/
+  </script>
+  <script>
+/*__GAPS_JS__*/
+  </script>
+  <script>
+/*__READY_JS__*/
+  </script>
+  <script>
+/*__APP_JS__*/
+  </script>
+</body>
+</html>

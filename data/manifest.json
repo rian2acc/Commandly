@@ -1,0 +1,230 @@
+{
+  "schema": "befehlsblock-manifest/1",
+  "generatedAt": "2026-12-24T16:41:21.619Z",
+  "resolution": {
+    "java": {
+      "latestStableFromManifest": "26.4.1",
+      "selected": "26.4.1",
+      "tag": "26.4.1-summary",
+      "manifestUrl": "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json",
+      "manifestSha256": "c0109981c28bc3dca2790ebd751521c88d773b998c581f1288fe9ecb1cc093c5",
+      "minecraftJarSha1": "2e78ccd27d8b41f8450ba452a9d47689ee544578"
+    },
+    "bedrock": {
+      "latestStableInSamples": "1.26.70.3",
+      "selected": "1.26.70.3",
+      "tag": "v1.26.70.3",
+      "mainVersionUrl": "https://raw.githubusercontent.com/Mojang/bedrock-samples/main/version.json",
+      "mainVersionSha256": "214f61bfb7a452a9289b32a4e0aefdd5cb51f162639cabd111ba01d7731b9706"
+    }
+  },
+  "editions": {
+    "java": {
+      "version": "26.4.1",
+      "versionInfo": {
+        "dataVersion": 5141,
+        "protocolVersion": 779,
+        "dataPackVersion": 129,
+        "dataPackVersionMinor": 0,
+        "resourcePackVersion": 104,
+        "releaseTime": "2026-12-17T14:36:40+00:00",
+        "buildTime": "2026-12-17T14:34:37+00:00",
+        "minecraftJarSha1": "2e78ccd27d8b41f8450ba452a9d47689ee544578"
+      },
+      "sources": [
+        {
+          "id": "version.json",
+          "url": "https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/version.json",
+          "bytes": 431,
+          "sha256": "f02bc3546ac715df472673d9e50826d2063ed44c6c4d327ab07cfa99bc79735c"
+        },
+        {
+          "id": "commands/data.json",
+          "url": "https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/commands/data.json",
+          "bytes": 1003438,
+          "sha256": "c34623b4f4057da866a73f4af69ec8dd6269aa2b47e2b6dde7bd65631fe9f1f9"
+        },
+        {
+          "id": "registries/data.json",
+          "url": "https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/registries/data.json",
+          "bytes": 1083434,
+          "sha256": "d1d50b6088ae9e74ada5c228b78b423b81a113efbed50decd4cbec99416822c4"
+        },
+        {
+          "id": "blocks/data.json",
+          "url": "https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/blocks/data.json",
+          "bytes": 312097,
+          "sha256": "c0f27cde0fe556d2943b3b8d07fa0827b87fdefc7e470386f0bbfe45a6d5f955"
+        }
+      ],
+      "stats": {
+        "commands": 94,
+        "rootRedirects": 5,
+        "nodes": 2475,
+        "literalNodes": 1197,
+        "argumentNodes": 1277,
+        "executableNodes": 1424,
+        "redirects": 116,
+        "implicitRootRedirects": 2,
+        "leaves": 922,
+        "executableLeaves": 850,
+        "parserTypes": 59,
+        "blocks": 1311,
+        "blocksWithProperties": 903,
+        "blockProperties": 2382,
+        "registryLists": 61,
+        "registryEntries": 14571,
+        "permissionLevels": {
+          "gamemasters": 63,
+          "admins": 13,
+          "owners": 8
+        },
+        "descriptionCount": 0
+      }
+    },
+    "bedrock": {
+      "version": "1.26.70.3",
+      "versionInfo": {
+        "releaseDate": "2026-12-08",
+        "dateLabel": "08-12-2026",
+        "latestInSamples": "1.26.70.3",
+        "mainVersionDate": "08-12-2026"
+      },
+      "sources": [
+        {
+          "id": "version.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/version.json",
+          "bytes": 2339,
+          "sha256": "214f61bfb7a452a9289b32a4e0aefdd5cb51f162639cabd111ba01d7731b9706"
+        },
+        {
+          "id": "metadata/command_modules/mojang-commands.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/command_modules/mojang-commands.json",
+          "bytes": 1230472,
+          "sha256": "77953fe6a3a5a3367080fa7c696c839aa8c9e4b7ac2c791087b7cfe4994aa405"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-blocks.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-blocks.json",
+          "bytes": 405324,
+          "sha256": "9705cfb069268d2d31bcb65316c86192d7574a0f4f6d9177616b170c6737716e"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-items.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-items.json",
+          "bytes": 390225,
+          "sha256": "dabfa57e5f607236d6c555a53ff243fa1575cdece1843cc7cd2f9a652b850790"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-entities.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-entities.json",
+          "bytes": 6553,
+          "sha256": "cabdabebfd54a9d407ae3dd577acb87c799934d882065f118e6471c53d81e25c"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-effects.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-effects.json",
+          "bytes": 2021,
+          "sha256": "4826f01458adcef2168348bf38c40cee58b60cc536aa7b3c0a47fbb852d2213d"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-enchantments.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-enchantments.json",
+          "bytes": 2251,
+          "sha256": "20ea2758987541b10e6c3dfcc5ad9f3883cd1b4141f4d3ef2e7cf7ad691b6eea"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-potion-effects.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-potion-effects.json",
+          "bytes": 2676,
+          "sha256": "04c8a91cd54ffb8fc123d1285f653b9f4e19bee0f573d1a323ae4410ab9529d8"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-potion-types.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-potion-types.json",
+          "bytes": 257,
+          "sha256": "dacaee6bdd3232ae5ca460fcae6966843b063c6fe30c81c0993f8ce70de49d81"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-dimensions.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-dimensions.json",
+          "bytes": 265,
+          "sha256": "e369bbfe3c740e89d046447013cc19e4f6fac3381e54c9997179a2cbe4bf95a7"
+        },
+        {
+          "id": "metadata/vanilladata_modules/mojang-biomes.json",
+          "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/v1.26.70.3/metadata/vanilladata_modules/mojang-biomes.json",
+          "bytes": 6400,
+          "sha256": "02e4ee700ce476745ae27d4d0b1042caff6c94f634889a2a011993cde77d966c"
+        }
+      ],
+      "stats": {
+        "commands": 83,
+        "aliases": 8,
+        "overloads": 280,
+        "zeroArgOverloads": 7,
+        "parameters": 1185,
+        "optionalParameters": 229,
+        "enumTypes": 225,
+        "emptyEnumTypes": 4,
+        "enumValues": 14440,
+        "duplicateEnumValuesRemoved": 89,
+        "enumBackedParameters": 594,
+        "freeTextParameters": 591,
+        "freeTextTypes": 30,
+        "blocks": 1493,
+        "blocksWithProperties": 937,
+        "blockPropertyDefinitions": 163,
+        "blockPropertiesUsed": 126,
+        "registry:item": 1651,
+        "registry:block": 1493,
+        "registry:entity_type": 131,
+        "registry:mob_effect": 38,
+        "registry:enchantment": 42,
+        "registry:potion": 49,
+        "registry:potion_type": 3,
+        "registry:dimension": 3,
+        "registry:biome": 90,
+        "descriptionCount": 83,
+        "commandsWithAliases": 7,
+        "commandsRequiringCheats": 70
+      }
+    }
+  },
+  "omitted": [
+    {
+      "source": "https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/item_components/data.json",
+      "reason": "Standard-Itemkomponenten (1,06 MB minifiziert) sind für die Syntaxerzeugung nicht nötig; die 123 Komponenten-IDs sind über die Registry data_component_type enthalten."
+    },
+    {
+      "source": "https://raw.githubusercontent.com/misode/mcmeta/26.4.1-summary/registries/data.json",
+      "reason": "Nur befehls- und auswahlrelevante Registries sowie alle tag/*-Listen eingebettet; Asset-Listen (model, texture, sound, lang, item_definition, block_definition) entfernt."
+    }
+  ],
+  "ui": {
+    "categories": 7,
+    "catalog": {
+      "java": {
+        "commands": 94,
+        "categorized": 94
+      },
+      "bedrock": {
+        "commands": 83,
+        "categorized": 83
+      }
+    },
+    "gaps": {
+      "total": 10,
+      "open": 2,
+      "closed": 8
+    }
+  },
+  "output": {
+    "dataFile": "data/command-data.json",
+    "dataBytes": 1568293,
+    "dataSha256": "f7d8567f835c1157bcfd3b2437e88acc63b441b813df967179171e9014250b55",
+    "htmlFile": "index.html",
+    "htmlBytes": 2602611,
+    "embeddedDataSha256": "f7d8567f835c1157bcfd3b2437e88acc63b441b813df967179171e9014250b55"
+  }
+}
